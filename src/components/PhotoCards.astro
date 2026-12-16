@@ -1,0 +1,72 @@
+---
+// Leistungen als Fotokarten (Desktop: Raster, Handy: seitlich wischen)
+import { Picture } from 'astro:assets';
+import { getLeistungen } from '../data/leistungen';
+import { leistungBild, alt } from '../data/bilder';
+import { path, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const list = getLeistungen(lang);
+---
+<ul class="pcards" role="list">
+  {list.map((l, i) => (
+    <li data-reveal style={`--d:${(i % 3) * 0.08}s`}>
+      <a class="pcard" href={path(lang, 'leistung', l.slug)}>
+        <Picture
+          src={leistungBild[l.id as keyof typeof leistungBild]}
+          alt={alt[lang][l.id as keyof typeof alt.de]}
+          formats={['avif', 'webp']}
+          widths={[360, 540, 720]}
+          sizes="(max-width: 700px) 78vw, (max-width: 1080px) 45vw, 380px"
+          loading="lazy"
+          class="pimg"
+        />
+        <span class="shade" aria-hidden="true"></span>
+        <span class="tags">{l.tags.slice(0, 2).map((x) => <span class="chip">{x}</span>)}</span>
+        <span class="body">
+          <span class="title">{l.titel}</span>
+          <span class="text">{l.kurz}</span>
+        </span>
+        <span class="go" aria-hidden="true">↗</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .pcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .pcard { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; text-decoration: none; color: #F2F4F7; background: #151920; isolation: isolate; }
+  .pcard :global(.pimg), .pcard :global(picture) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pcard :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+  .pcard:hover :global(img) { transform: scale(1.05); }
+  .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,.05) 30%, rgba(8,10,14,.55) 62%, rgba(8,10,14,.92) 100%); z-index: 1; }
+  .tags { position: absolute; top: 18px; left: 18px; display: flex; gap: 6px; z-index: 2; }
+  .chip { font-family: var(--mono); font-size: 11.5px; padding: 5px 10px; border-radius: 999px; background: rgba(14,17,22,.55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .body { position: absolute; left: 22px; right: 70px; bottom: 22px; z-index: 2; display: grid; gap: 8px; }
+  .title { font-family: var(--display); font-size: 25px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  .text { font-size: 14.5px; line-height: 1.5; color: rgba(242,244,247,.78); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .go { position: absolute; right: 20px; bottom: 22px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #2EE59D; color: #0E1116; font-size: 18px; font-weight: 700; transition: transform .3s; }
+  .pcard:hover .go { transform: rotate(45deg); }
+  .pcard:focus-visible { outline: 3px solid var(--volt); outline-offset: 3px; }
+  @media (min-width: 1081px) {
+    .text { max-height: 0; opacity: 0; transition: max-height .5s ease, opacity .4s ease; }
+    .pcard:hover .text, .pcard:focus-visible .text { max-height: 90px; opacity: 1; }
+  }
+  /* Desktop: 10 Leistungen als 2 Reihen à 5 Karten, kompaktere Typo */
+  @media (min-width: 1081px) {
+    .pcards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+    .pcard { border-radius: 18px; }
+    .body { left: 18px; right: 18px; bottom: 18px; }
+    .title { font-size: 19px; }
+    .text { font-size: 13.5px; }
+    .tags { display: none; }
+    .go { top: 14px; right: 14px; bottom: auto; width: 36px; height: 36px; font-size: 15px; }
+  }
+  @media (max-width: 1080px) { .pcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .pcards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; margin: 0 -16px; padding: 0 16px 8px; scrollbar-width: none; }
+    .pcards::-webkit-scrollbar { display: none; }
+    .pcards li { flex: 0 0 78%; scroll-snap-align: start; }
+    .title { font-size: 22px; }
+  }
+</style>

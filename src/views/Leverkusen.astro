@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { site } from '../data/site';
+import { bilder, alt } from '../data/bilder';
+import { getLeistungen } from '../data/leistungen';
+import { useT, path, other, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const p = useT(lang).leverkusen;
+---
+<Base lang={lang} alt={path(other(lang), 'leverkusen')} title={p.title} description={p.description}>
+  <PageHero lang={lang} crumbs={[{ label: p.crumb }]} eyebrow={p.eyebrow} title={p.h1} lead={p.lead} cta image={bilder.heroAn} imageAlt={alt[lang].hero} />
+  <section class="sec hell">
+    <div class="wrap two">
+      <div><h2>{p.districts.title}</h2><p class="lead" style="margin-top:20px">{p.districts.lead}</p></div>
+      <ul class="pills">{site.stadtteile.map((s) => <li>{s}</li>)}</ul>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="wrap two">
+      <div><h2>{p.region.title}</h2><p class="lead" style="margin-top:20px">{p.region.lead}</p></div>
+      <ul class="pills">{site.einzugsgebiet.slice(1).map((s) => <li>{s}</li>)}</ul>
+    </div>
+  </section>
+  <section class="sec hell">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>{p.services.title}</h2></div></div>
+      <ul class="links">{getLeistungen(lang).map((l) => <li><a href={path(lang, 'leistung', l.slug)}><strong>{l.titel}</strong><span class="muted">{l.kurz}</span></a></li>)}</ul>
+    </div>
+  </section>
+  <Faq lang={lang} items={p.faq} />
+  <CtaBand lang={lang} title={p.ctaTitle} />
+</Base>
+
+<style>
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+  .pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .pills li { border: 1px solid var(--linie-2); border-radius: 999px; padding: 10px 18px; }
+  .links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .links a { display: grid; gap: 6px; text-decoration: none; background: var(--panel); border: 1px solid var(--linie); border-radius: var(--r); padding: 22px; transition: border-color .2s; }
+  .links a:hover { border-color: var(--volt); }
+  .links strong { font-family: var(--display); font-weight: 500; font-size: 19px; }
+  .links span { font-size: 15px; }
+  @media (max-width: 960px) { .two { grid-template-columns: 1fr; gap: 28px; } .links { grid-template-columns: 1fr; } }
+</style>

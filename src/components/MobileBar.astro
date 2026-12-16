@@ -1,0 +1,24 @@
+---
+import { site } from '../data/site';
+import { useT, path, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+<div class="mbar" aria-label={t.ui.quickContact}>
+  {site.telefonLink && <a class="ico" href={`tel:${site.telefonLink}`} aria-label={t.ui.call}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></a>}
+  {site.whatsapp && <a class="ico wa" href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(t.ui.waText)}`} target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 1.9 17.7L.3 23.7l6.1-1.6A11.8 11.8 0 0 0 20.5 3.5zM12 21.6a9.7 9.7 0 0 1-5-1.4l-.4-.2-3.6 1 1-3.5-.2-.4a9.7 9.7 0 1 1 8.2 4.5zm5.3-7.3c-.3-.1-1.7-.8-2-.9s-.5-.1-.7.1-.8.9-.9 1.1-.3.2-.6.1a7.9 7.9 0 0 1-2.3-1.5 8.8 8.8 0 0 1-1.6-2c-.2-.3 0-.4.1-.6l.4-.5.3-.5a.5.5 0 0 0 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.1 1.1 0 0 0-.8.4 3.4 3.4 0 0 0-1.1 2.5 5.9 5.9 0 0 0 1.2 3.1 13.4 13.4 0 0 0 5.2 4.6c1.9.8 2.7.9 3.6.7a3.1 3.1 0 0 0 2-1.4 2.5 2.5 0 0 0 .2-1.4c-.1-.1-.3-.2-.6-.3z" /></svg></a>}
+  <a class="btn btn-volt" href={path(lang, 'kontakt')}>{t.ui.ctaProject}</a>
+</div>
+<style>
+  .mbar { display: none; }
+  @media (max-width: 560px) {
+    .mbar { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(14,17,22,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--linie); }
+    .mbar .btn { flex: 1; min-width: 0; white-space: nowrap; padding-inline: 14px; }
+    .ico { flex: 0 0 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--linie-2); background: rgba(255,255,255,.04); color: var(--papier); align-self: center; }
+    .ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ico.wa svg { fill: currentColor; stroke: none; }
+    .ico.wa { color: #25D366; }
+    .ico:active { transform: scale(.94); }
+  }
+</style>

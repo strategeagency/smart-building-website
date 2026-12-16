@@ -1,0 +1,101 @@
+---
+import { site } from '../data/site';
+import { useT, path, type Lang } from '../i18n';
+interface Props { lang?: Lang }
+const { lang = 'de' } = Astro.props;
+const f = useT(lang).ui.form;
+---
+<form class="kform" id="kform" name="anfrage" method="POST" data-netlify="true" netlify-honeypot="botcheck" novalidate data-endpoint={site.formEndpoint} data-key={site.formAccessKey} data-mail={site.email} data-i18n={JSON.stringify(f)}>
+  <input type="hidden" name="form-name" value="anfrage" />
+  <input type="hidden" name="subject" value={f.subject} />
+  <input type="hidden" name="sprache" value={lang === 'sq' ? 'Albanisch' : 'Deutsch'} />
+  <div class="field"><label for="f-name">{f.name}</label><input id="f-name" name="name" autocomplete="name" required /></div>
+  <div class="field"><label for="f-mail">{f.email}</label><input id="f-mail" name="email" type="email" autocomplete="email" required /></div>
+  <div class="field"><label for="f-tel">{f.phone}</label><input id="f-tel" name="telefon" type="tel" autocomplete="tel" /></div>
+  <div class="field"><label for="f-ort">{f.place}</label><input id="f-ort" name="ort" autocomplete="address-level2" placeholder={f.placeHint} /></div>
+  <div class="field full"><label for="f-typ">{f.object}</label>
+    <select id="f-typ" name="objekt">
+      {f.objects.map((o) => <option>{o}</option>)}
+    </select>
+  </div>
+  <fieldset class="field full">
+    <legend>{f.topics}</legend>
+    <div class="chips">
+      {f.topicList.map((t) => (
+        <label><input type="checkbox" name="themen" value={t} /> {t}</label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="field full"><label for="f-msg">{f.message}</label><textarea id="f-msg" name="nachricht" placeholder={f.messageHint}></textarea></div>
+  <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <div class="foot full">
+    <small>{f.privacy} <a href={path(lang, 'datenschutz')}>{f.privacyLink}</a>.</small>
+    <button class="btn btn-volt" type="submit">{f.submit}</button>
+  </div>
+  <p class="msg full" id="kform-msg" role="status" hidden></p>
+</form>
+
+<style>
+  .kform { background: var(--panel); border: 1px solid var(--linie); border-radius: 20px; padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .field { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .full { grid-column: 1 / -1; }
+  label, legend { font-size: 14px; color: var(--grau); padding: 0; }
+  legend { margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--linie-2); border-radius: 999px; padding: 9px 14px; font-size: 14px; color: var(--papier); cursor: pointer; }
+  .chips input { accent-color: var(--volt); width: auto; min-height: 0; margin: 0; }
+  .chips label:has(input:checked) { border-color: var(--volt); background: var(--volt-dim); }
+  .hp { position: absolute; left: -9999px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .foot small { color: var(--grau); max-width: 44ch; }
+  .foot a { color: var(--volt); }
+  .msg { margin: 0; border-radius: 10px; padding: 14px 16px; border: 1px solid var(--volt); background: var(--volt-dim); }
+  .msg.err { border-color: var(--fehler); background: rgba(255,122,122,.1); }
+  @media (max-width: 560px) { .kform { grid-template-columns: 1fr; padding: 22px; } .foot .btn { width: 100%; } }
+</style>
+
+<script>
+  const form = document.getElementById('kform') as HTMLFormElement;
+  const L = JSON.parse(form.dataset.i18n!);
+  const msg = document.getElementById('kform-msg')!;
+  const show = (text: string, err = false) => { msg.textContent = text; msg.hidden = false; msg.classList.toggle('err', err); };
+
+  // Vorbelegung aus dem Kostenrechner (?anfrage=...)
+  const pre = new URLSearchParams(location.search).get('anfrage');
+  if (pre) (form.querySelector('#f-msg') as HTMLTextAreaElement).value = pre;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const req = [form.querySelector('#f-name'), form.querySelector('#f-mail')] as HTMLInputElement[];
+    let ok = true;
+    req.forEach((f) => { const v = f.checkValidity(); f.setAttribute('aria-invalid', String(!v)); if (!v) ok = false; });
+    if (!ok) { show(L.invalid, true); req.find((f) => !f.checkValidity())?.focus(); return; }
+
+    const fd = new FormData(form);
+    if (fd.get('botcheck')) return;
+    const data: Record<string, string> = {};
+    fd.forEach((v, k) => { data[k] = data[k] ? `${data[k]}, ${v}` : String(v); });
+    delete data.botcheck;
+
+    const endpoint = form.dataset.endpoint;
+    if (!endpoint) {
+      const body = Object.entries(data).filter(([k]) => k !== 'sprache').map(([k, v]) => `${L.fields[k] ?? k}: ${v}`).join('\n');
+      location.href = `mailto:${form.dataset.mail}?subject=${encodeURIComponent(L.subject)}&body=${encodeURIComponent(body)}`;
+      show(L.mailto);
+      return;
+    }
+    const btn = form.querySelector('button[type=submit]') as HTMLButtonElement;
+    btn.disabled = true; btn.textContent = L.sending;
+    try {
+      // Netlify Forms (gleicher Anbieter wie das Hosting) oder ein externer JSON-Endpunkt
+      const res = endpoint === 'netlify'
+        ? await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fd as unknown as Record<string, string>).toString() })
+        : await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...data, access_key: form.dataset.key, subject: L.subject }) });
+      if (!res.ok) throw new Error();
+      form.reset();
+      show(L.success);
+    } catch {
+      show(`${L.error} ${form.dataset.mail}.`, true);
+    } finally { btn.disabled = false; btn.textContent = L.submit; }
+  });
+</script>

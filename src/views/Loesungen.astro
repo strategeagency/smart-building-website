@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Zielgruppe from '../components/Zielgruppe.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { useT, path, other, type Lang } from '../i18n';
+import { bilder, alt } from '../data/bilder';
+interface Props { lang: Lang; typ: 'privat' | 'gewerbe' }
+const { lang, typ } = Astro.props;
+const t = useT(lang);
+const p = t[typ];
+const cta = 'ctaTitle' in p ? { title: p.ctaTitle, text: p.ctaText } : {};
+---
+<Base lang={lang} alt={path(other(lang), typ)} title={p.title} description={p.description}>
+  <PageHero lang={lang} crumbs={[{ label: p.crumb }]} eyebrow={p.eyebrow} title={p.h1} lead={p.lead} cta image={bilder[typ]} imageAlt={alt[lang][typ]} />
+  <section class="sec hell"><div class="wrap">
+    <div class="sec-head"><div><h2>{p.secTitle}</h2></div><p class="lead">{p.secLead}</p></div>
+    <Zielgruppe lang={lang} szenarien={p.szenarien} />
+  </div></section>
+  <Faq lang={lang} items={p.faq} />
+  <CtaBand lang={lang} {...cta} />
+</Base>

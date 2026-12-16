@@ -1,0 +1,9 @@
+---
+import raw from './logo-raw.svg?raw';
+interface Props { height?: number }
+const { height = 34 } = Astro.props;
+const svg = raw
+  .replace(/width="[\d.]+" height="[\d.]+"/, '')
+  .replace('<svg ', `<svg role="img" aria-label="Smart Building" style="height:${height}px;width:auto" `);
+---
+<Fragment set:html={svg} />

@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { getWissen } from '../data/wissen';
+import { useT, path, other, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const p = useT(lang).wissenIndex;
+const wissen = await getWissen(lang);
+---
+<Base lang={lang} alt={path(other(lang), 'wissen')} title={p.title} description={p.description}>
+  <PageHero lang={lang} crumbs={[{ label: p.crumb }]} eyebrow={p.eyebrow} title={p.h1} lead={p.lead} />
+  <section class="sec hell">
+    <div class="wrap list">
+      {wissen.map((w) => (
+        <a class="row" href={path(lang, 'artikel', w.url)}>
+          <span class="tag">{w.data.kurz}</span>
+          <span class="t"><strong>{w.data.title}</strong><span class="muted">{w.data.description}</span></span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      ))}
+    </div>
+  </section>
+  <CtaBand lang={lang} />
+</Base>
+
+<style>
+  .list { display: grid; border-top: 1px solid var(--linie); }
+  .row { display: grid; grid-template-columns: 150px 1fr 32px; gap: 28px; align-items: start; padding: 30px 0; border-bottom: 1px solid var(--linie); text-decoration: none; }
+  .row .tag { justify-self: start; margin-top: 6px; }
+  .t { display: grid; gap: 8px; }
+  .t strong { font-family: var(--display); font-weight: 500; font-size: 23px; letter-spacing: -.01em; line-height: 1.25; }
+  .arrow { font-size: 20px; color: var(--grau); transition: transform .2s, color .2s; }
+  .row:hover strong, .row:hover .arrow { color: var(--volt); }
+  .row:hover .arrow { transform: translateX(4px); }
+  @media (max-width: 700px) { .row { grid-template-columns: 1fr 24px; gap: 12px; } .row .tag { grid-column: 1 / -1; } }
+</style>

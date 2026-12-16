@@ -1,0 +1,35 @@
+# Alte Adressen der bisherigen Starlight-Seite → neue Seiten (301 = dauerhaft, Google überträgt das Ranking)
+/bereiche/knx/          /wissen/knx/                           301
+/bereiche/knx           /wissen/knx/                           301
+/bereiche/dali/         /wissen/dali/                          301
+/bereiche/dali          /wissen/dali/                          301
+/bereiche/bacnet/       /wissen/bacnet/                        301
+/bereiche/bacnet        /wissen/bacnet/                        301
+/bereiche/modbus/       /wissen/modbus/                        301
+/bereiche/modbus        /wissen/modbus/                        301
+/bereiche/ha/           /wissen/home-assistant/                301
+/bereiche/ha            /wissen/home-assistant/                301
+/bereiche/elektro/      /wissen/elektroinstallation/           301
+/bereiche/elektro       /wissen/elektroinstallation/           301
+/bereiche/              /wissen/                               301
+/bereiche               /wissen/                               301
+/sq/bereiche/knx/       /sq/njohuri/knx/                       301
+/sq/bereiche/knx        /sq/njohuri/knx/                       301
+/sq/bereiche/dali/      /sq/njohuri/dali/                      301
+/sq/bereiche/dali       /sq/njohuri/dali/                      301
+/sq/bereiche/bacnet/    /sq/njohuri/bacnet/                    301
+/sq/bereiche/bacnet     /sq/njohuri/bacnet/                    301
+/sq/bereiche/modbus/    /sq/njohuri/modbus/                    301
+/sq/bereiche/modbus     /sq/njohuri/modbus/                    301
+/sq/bereiche/ha/        /sq/njohuri/home-assistant/            301
+/sq/bereiche/ha         /sq/njohuri/home-assistant/            301
+/sq/bereiche/elektro/   /sq/njohuri/instalimet-elektrike/      301
+/sq/bereiche/elektro    /sq/njohuri/instalimet-elektrike/      301
+/sq/bereiche/           /sq/njohuri/                           301
+/sq/bereiche            /sq/njohuri/                           301
+
+# Leistung aufgeteilt (Okt. 2026): IT & Sicherheitstechnik → zwei Seiten
+/leistungen/it-sicherheitstechnik/      /leistungen/it-infrastruktur/          301
+/leistungen/it-sicherheitstechnik       /leistungen/it-infrastruktur/          301
+/sq/sherbimet/it-dhe-siguria/           /sq/sherbimet/infrastruktura-it/       301
+/sq/sherbimet/it-dhe-siguria            /sq/sherbimet/infrastruktura-it/       301

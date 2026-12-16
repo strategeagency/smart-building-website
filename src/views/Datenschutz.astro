@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { site } from '../data/site';
+import { path, other, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const sq = lang === 'sq';
+const title = sq ? 'Politika e privatësisë' : 'Datenschutzerklärung';
+---
+<!-- Muster auf Basis der tatsächlichen Technik dieser Website (keine Cookies, kein Tracking, Schriften lokal).
+     Vor dem Livegang juristisch prüfen lassen oder mit einem Generator (z. B. eRecht24) abgleichen.
+     Wird ein Formular-Dienst (formEndpoint in site.ts) genutzt, Abschnitt 4 um diesen Anbieter ergänzen. -->
+<Base lang={lang} alt={path(other(lang), 'datenschutz')} title={title} description={sq ? 'Politika e privatësisë e Smart Building, Leverkusen.' : 'Datenschutzerklärung von Smart Building, Leverkusen.'} noindex>
+  <PageHero lang={lang} crumbs={[{ label: title }]} title={title} />
+  <section class="sec">
+    <div class="wrap prose">
+      {sq ? (
+        <Fragment>
+          <p><strong>Shënim:</strong> Ky është një përkthim për lehtësi. Ligjërisht e vlefshme është <a href={path('de', 'datenschutz')}>versioni gjermanisht</a>.</p>
+          <h2>1. Përgjegjësi</h2>
+          <p>{site.name}, {site.inhaber}<br />{site.strasse}, {site.plz} {site.ort}<br />E-mail: <a href={`mailto:${site.email}`}>{site.email}</a> · Telefoni: {site.telefon}</p>
+          <h2>2. Përmbledhje</h2>
+          <p>Të dhënat personale i përpunojmë vetëm për aq sa nevojitet për funksionimin e kësaj faqeje dhe për përgjigjen ndaj kërkesave tuaja. Kjo faqe <strong>nuk përdor cookies</strong>, <strong>asnjë mjet analize apo gjurmimi</strong> dhe <strong>nuk ngarkon fonte ose skripte nga palë të treta</strong>. Të gjitha fontet ngarkohen nga serveri ynë.</p>
+          <h2>3. Hostimi dhe regjistrat e serverit</h2>
+          <p>Kjo faqe mbahet te Netlify, Inc., SHBA. Kur hapni faqet, përpunohen të dhëna teknike të nevojshme: adresa IP, data dhe ora, faqja e hapur, shfletuesi dhe sistemi operativ. Përpunimi bëhet për ofrimin e sigurt dhe të qëndrueshëm të faqes, në bazë të nenit 6, paragrafi 1, shkronja f e GDPR-së. Transferimi në SHBA bëhet në bazë të EU-US Data Privacy Framework, përkatësisht të klauzolave standarde kontraktuale të BE-së.</p>
+          <h2>4. Formulari i kontaktit dhe e-maili</h2>
+          <p>Kur na kontaktoni përmes formularit, me e-mail ose me telefon, përpunojmë të dhënat tuaja (p.sh. emrin, e-mailin, telefonin, të dhënat për objektin dhe mesazhin) për të përgjigjur kërkesës. Baza ligjore është neni 6, paragrafi 1, shkronja b e GDPR-së, kur kërkesa synon një kontratë, përndryshe interesi ynë i ligjshëm sipas shkronjës f. Të dhënat fshihen pasi kërkesa të jetë trajtuar plotësisht, përveç kur ligji kërkon ruajtjen e tyre.</p>
+          <p>Formulari i kontaktit përpunohet përmes shërbimit „Netlify Forms“ të Netlify, Inc., SHBA, ku mbahet edhe kjo faqe. Të dhënat tuaja ruhen aty dhe na përcillen me e-mail. Transferimi në SHBA bëhet në bazë të EU-US Data Privacy Framework, përkatësisht të klauzolave standarde kontraktuale të BE-së. Kërkesën tuaj e fshijmë sapo të jetë përfunduar dhe kur nuk ka detyrime ligjore për ruajtje.</p>
+          <h2>5. Lidhjet me rrjetet sociale</h2>
+          <p>Në faqen tonë ka një lidhje të thjeshtë me profilin tonë në Instagram. Vetëm kur e klikoni, drejtoheni te Instagram, ku vlejnë rregullat e privatësisë së Meta Platforms Ireland Ltd.</p>
+          <h2>6. Të drejtat tuaja</h2>
+          <p>Keni të drejtë për informim (neni 15 i GDPR-së), korrigjim (neni 16), fshirje (neni 17), kufizim të përpunimit (neni 18), transferim të të dhënave (neni 20) dhe kundërshtim (neni 21). Mjafton të na shkruani në adresën e mësipërme.</p>
+          <p>Keni gjithashtu të drejtë të ankoheni te një autoritet mbikëqyrës për mbrojtjen e të dhënave, p.sh. te Komisionerja e Mbrojtjes së të Dhënave e Rinit të Veriut-Vestfalisë (LDI NRW).</p>
+          <h2>7. Aktualiteti</h2>
+          <p>Gjendja: tetor 2026.</p>
+        </Fragment>
+      ) : (
+        <Fragment>
+          <h2>1. Verantwortlicher</h2>
+          <p>{site.name}, {site.inhaber}<br />{site.strasse}, {site.plz} {site.ort}<br />E-Mail: <a href={`mailto:${site.email}`}>{site.email}</a> · Telefon: {site.telefon}</p>
+          <h2>2. Überblick</h2>
+          <p>Wir verarbeiten personenbezogene Daten nur, soweit dies für den Betrieb dieser Website und die Bearbeitung Ihrer Anfragen erforderlich ist. Diese Website verwendet <strong>keine Cookies</strong>, <strong>keine Analyse- oder Tracking-Werkzeuge</strong> und bindet <strong>keine Schriften oder Skripte von Drittanbietern</strong> ein. Alle Schriften werden von unserem eigenen Server geladen.</p>
+          <h2>3. Hosting und Server-Logfiles</h2>
+          <p>Diese Website wird bei der Netlify, Inc., USA, betrieben. Beim Aufruf der Seiten werden technisch notwendige Daten verarbeitet: IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Browser und Betriebssystem. Die Verarbeitung erfolgt zur sicheren und stabilen Bereitstellung der Website auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Die Übermittlung in die USA erfolgt auf Grundlage des EU-US Data Privacy Framework bzw. der EU-Standardvertragsklauseln.</p>
+          <h2>4. Kontaktformular und E-Mail</h2>
+          <p>Wenn Sie uns über das Formular, per E-Mail oder telefonisch kontaktieren, verarbeiten wir Ihre Angaben (z. B. Name, E-Mail-Adresse, Telefonnummer, Angaben zum Objekt und Ihre Nachricht), um Ihre Anfrage zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, sofern Ihre Anfrage auf einen Vertrag abzielt, andernfalls unser berechtigtes Interesse an der Beantwortung nach Art. 6 Abs. 1 lit. f DSGVO. Die Daten werden gelöscht, sobald die Anfrage abschließend bearbeitet ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
+          <p>Das Kontaktformular wird über den Dienst „Netlify Forms“ der Netlify, Inc., USA, verarbeitet, bei der auch diese Website gehostet ist. Ihre Angaben werden dort gespeichert und per E-Mail an uns weitergeleitet. Die Übermittlung in die USA erfolgt auf Grundlage des EU-US Data Privacy Framework bzw. der EU-Standardvertragsklauseln. Wir löschen Ihre Anfrage, sobald sie abschließend bearbeitet ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
+          <h2>5. Links zu sozialen Netzwerken</h2>
+          <p>Auf unserer Website verlinken wir auf unser Profil bei Instagram. Es handelt sich um einen einfachen Link. Erst wenn Sie ihn anklicken, werden Sie zu Instagram weitergeleitet. Dort gelten die Datenschutzbestimmungen der Meta Platforms Ireland Ltd.</p>
+          <h2>6. Ihre Rechte</h2>
+          <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Wenden Sie sich dazu formlos an die oben genannte Adresse.</p>
+          <p>Sie haben außerdem das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren, etwa bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
+          <h2>7. Aktualität</h2>
+          <p>Stand: Oktober 2026. Wir passen diese Erklärung an, wenn sich die Technik der Website oder die Rechtslage ändert.</p>
+        </Fragment>
+      )}
+    </div>
+  </section>
+</Base>

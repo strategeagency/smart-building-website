@@ -1,0 +1,111 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../data/site';
+import { useT, path, other, type Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+  alt?: string; // Pfad der Seite in der anderen Sprache
+  title: string;
+  description: string;
+  schema?: object[];
+  noindex?: boolean;
+}
+const { lang = 'de', alt, title, description, schema = [], noindex = false } = Astro.props;
+const t = useT(lang);
+const altPath = alt ?? path(other(lang), 'home');
+const fullTitle = title.includes(site.name) ? title : `${title} | ${site.name}`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const urls = { [lang]: canonical, [other(lang)]: new URL(altPath, site.url).href } as Record<Lang, string>;
+
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'Electrician',
+  '@id': `${site.url}/#betrieb`,
+  name: site.name,
+  url: site.url,
+  logo: `${site.url}/android-chrome-512.png`,
+  image: `${site.url}/og.png`,
+  email: site.email,
+  ...(site.telefonLink ? { telephone: site.telefonLink } : {}),
+  address: { '@type': 'PostalAddress', addressLocality: site.ort, addressCountry: 'DE', ...(site.plz.startsWith('[') ? {} : { postalCode: site.plz, streetAddress: site.strasse }) },
+  areaServed: site.einzugsgebiet.map((name) => ({ '@type': 'City', name })),
+  availableLanguage: ['German', 'Albanian'],
+  knowsAbout: ['KNX', 'DALI', 'BACnet', 'Modbus', 'Home Assistant', 'Elektroinstallation', 'Gebäudeautomation', 'Smart Home'],
+  ...(site.instagram ? { sameAs: [site.instagram] } : {}),
+};
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <script is:inline>document.documentElement.classList.add('js')</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {!noindex && <link rel="alternate" hreflang="de" href={urls.de} />}
+  {!noindex && <link rel="alternate" hreflang="sq" href={urls.sq} />}
+  {!noindex && <link rel="alternate" hreflang="x-default" href={urls.de} />}
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta name="theme-color" content="#0E1116" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-180.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content={t.locale} />
+  <meta property="og:locale:alternate" content={useT(other(lang)).locale} />
+  <meta property="og:site_name" content={site.name} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={`${site.url}/og.png`} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json" set:html={JSON.stringify(business)} />
+  {schema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
+</head>
+<body>
+  <a class="skip" href="#inhalt">{t.ui.skip}</a>
+  <Header lang={lang} alt={altPath} />
+  <main id="inhalt">
+    <slot />
+  </main>
+  <Footer lang={lang} />
+  <script is:inline>
+    (() => {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // 1) Einblenden beim Scrollen: markierte Elemente + typische Bausteine auf allen Seiten (gestaffelt)
+      const auto = '.page-hero .ph-copy > *, .sec-head, .grid-2 > *, .grid-3 > *, .zg > *, .cases > *, .check > li, .faq details, .docs > *, .list > .row, .tech > div, .pills > li, .links > li, .others > li, .tiers > li, .kform, aside > dl, .next, .facts > li, .person > div, .band .inner > *, .prose > h2';
+      document.querySelectorAll(auto).forEach((el) => {
+        if (el.hasAttribute('data-reveal') || el.closest('[data-reveal]')) return;
+        const i = [...el.parentElement.children].indexOf(el);
+        el.setAttribute('data-reveal', '');
+        if (!el.style.getPropertyValue('--d')) el.style.setProperty('--d', `${Math.min(i, 6) * 0.06}s`);
+      });
+      const els = document.querySelectorAll('[data-reveal]');
+      if (!('IntersectionObserver' in window)) els.forEach((e) => e.classList.add('in'));
+      else {
+        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+        els.forEach((e) => io.observe(e));
+      }
+      // 2) Lichtschein folgt dem Mauszeiger auf Karten
+      if (matchMedia('(hover: hover)').matches && !reduce) {
+        document.querySelectorAll('.card, .doc, .zc, .links a, .tiers li, .glass').forEach((el) => {
+          el.classList.add('fx-spot');
+          el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); });
+          el.addEventListener('pointerleave', () => { el.style.setProperty('--mx', '-999px'); });
+        });
+      }
+      // 3) Kopfzeile mit Schatten beim Scrollen
+      const top = document.querySelector('.top');
+      let tick = false;
+      const upd = () => { tick = false; const h = document.documentElement; top && top.classList.toggle('scrolled', h.scrollTop > 8); };
+      addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
+      upd();
+    })();
+  </script>
+</body>
+</html>

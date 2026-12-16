@@ -1,0 +1,8 @@
+---
+import View from '../../views/Artikel.astro';
+import { getWissen } from '../../data/wissen';
+export async function getStaticPaths() {
+  return (await getWissen('de')).map((entry) => ({ params: { slug: entry.url }, props: { entry } }));
+}
+---
+<View lang="de" entry={Astro.props.entry} />

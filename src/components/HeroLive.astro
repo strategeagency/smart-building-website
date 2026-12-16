@@ -1,0 +1,380 @@
+---
+// Hero „Haus am Abend“: Fenster per Klick einschalten (zwei deckungsgleiche Fotos, Licht-an-Bild wird je Raum freigestellt)
+import { getImage } from 'astro:assets';
+import aus from '../assets/bilder/hero-aus.jpg';
+import an from '../assets/bilder/hero-an.jpg';
+import rafSchraeg from '../assets/bilder/hero-raf-schraeg.jpg';
+import rafZu from '../assets/bilder/hero-raf-zu.jpg';
+import { alt } from '../data/bilder';
+import { useT, path, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const h = t.home;
+const L = h.live;
+
+const widths = [640, 960, 1280, 1600, 2000, 2752];
+const mk = async (src: typeof aus) => {
+  const set = async (format: 'avif' | 'webp', quality: number) => {
+    const imgs = await Promise.all(widths.map((w) => getImage({ src, width: w, format, quality })));
+    return { src: imgs[2].src, srcset: imgs.map((i, k) => `${i.src} ${widths[k]}w`).join(', ') };
+  };
+  return { avif: await set('avif', 55), webp: await set('webp', 74) };
+};
+const offImg = await mk(aus);
+const onImg = await mk(an);
+// Raffstore: zwei deckungsgleiche Fotos (unten mit schrägen Lamellen / Lamellen zu), außerhalb der Fenster geschwärzt
+const rafAImg = await mk(rafSchraeg);
+const rafBImg = await mk(rafZu);
+const sizes = '(max-width: 760px) 150vw, 100vw';
+
+// Zonen in Prozent des Bildes: [links, oben, rechts, unten]
+const zones: { id: keyof typeof L.rooms; rects: number[][]; dot: [number, number] }[] = [
+  { id: 'wohnen', rects: [[21.4, 55, 44.7, 73.4]], dot: [33, 64] },
+  { id: 'kind', rects: [[30.9, 36.6, 45.4, 50.7]], dot: [38, 43.5] },
+  { id: 'schlafen', rects: [[56.8, 36.6, 70.8, 52.1]], dot: [63.8, 44.5] },
+  { id: 'kueche', rects: [[61.9, 56.2, 70.8, 66]], dot: [66.3, 61] },
+  { id: 'garten', rects: [[46.2, 53.6, 53.1, 72.9], [52, 72, 62.6, 80], [10, 67.4, 13.4, 75], [59.6, 67.4, 65.2, 80]], dot: [49.7, 76.5] },
+];
+// Räume mit Raffstore (der Garten hat keinen)
+const rafZones = zones.filter((z) => z.id !== 'garten');
+const rafStyle = (r: number[]) => `--l:${r[0]};--t:${r[1]};--r:${(100 - r[2]).toFixed(2)};--h:${(r[3] - r[1]).toFixed(2)}`;
+const inset = (r: number[]) => `inset(${r[1]}% ${100 - r[2]}% ${100 - r[3]}% ${r[0]}% round 3px)`;
+---
+<section class="hero-live" aria-label={L.label}>
+  <div class="wrap copy">
+    <p class="status mono" data-reveal><span class="led" aria-hidden="true"></span><span class="st-long">{t.ui.openingHero}</span><span class="st-short">{t.ui.openingHeroShort}</span></p>
+    <h1 set:html={h.h1} data-reveal style="--d:.05s" />
+    <p class="lead" data-reveal style="--d:.1s">{h.lead}</p>
+    <div class="ctas" data-reveal style="--d:.15s">
+      <a class="btn btn-volt" href={path(lang, 'kontakt')}>{t.ui.ctaTalk}</a>
+      <a class="btn btn-ghost" href="#technik">{h.demoCta}</a>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage"><div class="frame">
+      <picture><source type="image/avif" srcset={offImg.avif.srcset} sizes={sizes} /><img class="base" src={offImg.webp.src} srcset={offImg.webp.srcset} sizes={sizes} alt={alt[lang].hero} width="2752" height="1536" fetchpriority="high" /></picture>
+      {zones.map((z) => z.rects.map((r) => (
+        <picture><source type="image/avif" data-srcset={onImg.avif.srcset} sizes={sizes} /><img class="lit" data-zone={z.id} data-src={onImg.webp.src} data-srcset={onImg.webp.srcset} sizes={sizes} alt="" aria-hidden="true" width="2752" height="1536" style={`clip-path:${inset(r)}`} /></picture>
+      )))}
+      {rafZones.map((z) => (
+        <div class="raf dark" data-raf-zone={z.id} style={rafStyle(z.rects[0])} aria-hidden="true">
+          <picture><source type="image/avif" data-srcset={rafAImg.avif.srcset} sizes={sizes} /><img class="raf-a" data-src={rafAImg.webp.src} data-srcset={rafAImg.webp.srcset} sizes={sizes} alt="" width="2752" height="1536" /></picture>
+          <picture><source type="image/avif" data-srcset={rafBImg.avif.srcset} sizes={sizes} /><img class="raf-b" data-src={rafBImg.webp.src} data-srcset={rafBImg.webp.srcset} sizes={sizes} alt="" width="2752" height="1536" /></picture>
+          <i class="rail"></i>
+        </div>
+        <span class="raf-hit" data-raf-hit={z.id} style={`left:${z.rects[0][0]}%;top:${z.rects[0][1]}%;width:${(z.rects[0][2] - z.rects[0][0]).toFixed(2)}%;height:${(z.rects[0][3] - z.rects[0][1]).toFixed(2)}%`} aria-hidden="true"></span>
+      ))}
+      {zones.map((z) => (
+        <button class="spot" type="button" data-zone={z.id} aria-pressed="false" style={`left:${z.dot[0]}%;top:${z.dot[1]}%`}>
+          <span class="sr-only">{L.rooms[z.id]}</span>
+          <span class="tip" aria-hidden="true">{L.rooms[z.id]}</span>
+        </button>
+      ))}
+    </div></div>
+
+    <div class="widgets">
+      <div class="glass w-temp step-w" data-reveal style="--d:.3s" data-i18n={JSON.stringify({min: L.tempMin, hold: L.tempHold, cool: L.tempCool})}>
+        <div class="w-body">
+          <p class="wl">{L.temp}</p>
+          <p class="wv" id="tv" aria-live="polite">{L.tempVal}</p>
+          <p class="wn" id="tn">{L.tempNote}</p>
+        </div>
+        <div class="stepper"><button type="button" data-t="1" aria-label={L.warmer}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" /></svg></button><button type="button" data-t="-1" aria-label={L.cooler}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button></div>
+      </div>
+      <div class="glass w-solar step-w" data-reveal style="--d:.4s" data-periods={JSON.stringify(L.solarPeriods)}>
+        <div class="w-body">
+          <p class="wl" id="sl">{L.solar}</p>
+          <p class="wv" aria-live="polite"><span id="sv">12,4</span> <small>{L.solarUnit}</small></p>
+          <svg viewBox="0 0 120 32" aria-hidden="true"><path id="sp" d="M0 28 C15 26 20 12 35 14 S55 4 70 8 S95 20 120 6" fill="none" stroke="#FFC56B" stroke-width="2.5" stroke-linecap="round" /></svg>
+        </div>
+        <div class="stepper"><button type="button" data-s="1" aria-label={L.longer}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" /></svg></button><button type="button" data-s="-1" aria-label={L.shorter}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button></div>
+      </div>
+      <div class="glass w-light" data-reveal style="--d:.5s">
+        <p class="wl">{L.light} · <strong id="lit-count">0</strong> {L.of} {zones.length}</p>
+        <ul class="rooms">
+          {zones.map((z) => (
+            <li>
+              <button type="button" class="tgl" data-zone={z.id} aria-pressed="false"><span>{L.rooms[z.id]}{z.id !== 'garten' && <small class="pct" data-pct={z.id} aria-hidden="true"></small>}</span><i aria-hidden="true"></i></button>
+              {z.id !== 'garten' ? (
+                <span class="rf" role="group" aria-label={`${L.raf.label} ${L.rooms[z.id]}`}>
+                  <button type="button" data-raf={z.id} data-cmd="up" aria-label={`${L.raf.label} ${L.rooms[z.id]} ${L.raf.up}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" /></svg></button>
+                  <button type="button" data-raf={z.id} data-cmd="tilt" aria-pressed="false" aria-label={`${L.rooms[z.id]}: ${L.raf.tilt}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lam" d="M5 7h14M5 12h14M5 17h14" /></svg></button>
+                  <button type="button" data-raf={z.id} data-cmd="down" aria-label={`${L.raf.label} ${L.rooms[z.id]} ${L.raf.down}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button>
+                </span>
+              ) : <span class="rf rf-empty" aria-hidden="true"></span>}
+            </li>
+          ))}
+        </ul>
+        <div class="all"><button type="button" data-all="on">{L.all}</button><button type="button" data-all="off">{L.none}</button></div>
+        <div class="all raf-all"><span class="mono">{L.raf.label}</span><button type="button" data-rafall="down">{L.raf.allDown}</button><button type="button" data-rafall="up">{L.raf.allUp}</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-live { position: relative; background: linear-gradient(180deg, #16262B 0%, #21353A 100%); overflow: hidden; border-bottom: 1px solid var(--linie); }
+  .copy { position: relative; z-index: 3; padding-top: clamp(40px, 6vw, 88px); }
+  .st-short { display: none; }
+  .status { white-space: nowrap; max-width: 100%; display: inline-flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(14,17,22,.35); border-radius: 999px; padding: 6px 14px 6px 10px; color: rgba(242,244,247,.8); margin: 0 0 24px; }
+  .led { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 4px var(--volt-dim); }
+  h1 { max-width: 19ch; text-shadow: 0 2px 30px rgba(0,0,0,.35); hyphens: manual; -webkit-hyphens: manual; }
+  .ctas .btn-ghost { background: rgba(14,17,22,.5); border-color: rgba(255,255,255,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .lead { color: rgba(242,244,247,.8); margin: 22px 0 32px; max-width: 54ch; }
+
+  .stage-wrap { position: relative; margin-top: calc(-1 * clamp(40px, 9vw, 150px)); }
+  /* Ausschnitt: obere 24 % (leerer Himmel) werden abgeschnitten, Zonen bleiben im .frame deckungsgleich */
+  .stage { position: relative; width: 100%; aspect-ratio: 2752 / 1167; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%); mask-image: linear-gradient(180deg, transparent 0, #000 16%); }
+  .frame { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 2752 / 1536; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lit { opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+  .lit.on { opacity: 1; }
+  .stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--graphit) 0%, transparent 16%); pointer-events: none; }
+
+  .spot { position: absolute; z-index: 2; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); background: rgba(14,17,22,.45); cursor: pointer; padding: 0; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .spot::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #F2F4F7; transition: background .3s; }
+  .spot::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); animation: ring 2.4s ease-out infinite; }
+  .spot[aria-pressed="true"]::before { background: #FFC56B; box-shadow: 0 0 18px 4px rgba(255,197,107,.7); }
+  .spot[aria-pressed="true"]::after { border-color: rgba(255,197,107,.6); }
+  @keyframes ring { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+  .tip { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%) translateY(4px); white-space: nowrap; font-family: var(--mono); font-size: 12px; padding: 5px 10px; border-radius: 8px; background: rgba(14,17,22,.8); color: #F2F4F7; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .spot:hover .tip, .spot:focus-visible .tip { opacity: 1; transform: translateX(-50%); }
+
+  .widgets { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .widgets > * { pointer-events: auto; position: absolute; }
+  .glass { padding: 16px 18px; }
+  .wl { margin: 0; font-size: 13.5px; color: rgba(242,244,247,.72); }
+  .wl strong { color: #FFC56B; font-weight: 600; }
+  .wv { margin: 4px 0 0; font-family: var(--display); font-size: 34px; font-weight: 300; letter-spacing: -.03em; line-height: 1.05; }
+  .wv small { font-size: 14px; color: rgba(242,244,247,.6); }
+  .wn { margin: 4px 0 0; font-size: 12.5px; color: rgba(242,244,247,.6); }
+  .step-w { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .w-body { min-width: 0; }
+  .stepper { display: grid; gap: 6px; }
+  .stepper button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #F2F4F7; cursor: pointer; transition: background .2s, border-color .2s, transform .15s; }
+  .stepper button:hover { background: rgba(46,229,157,.14); border-color: rgba(46,229,157,.6); }
+  .stepper button:active { transform: scale(.92); }
+  .stepper button:focus-visible { outline: 2px solid #2EE59D; outline-offset: 2px; }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wv.bump { animation: wvBump .35s ease; }
+  @keyframes wvBump { 40% { transform: translateY(-2px); opacity: .6 } }
+  #sp { transition: d .5s ease; }
+  .w-temp { right: 3%; top: 6%; width: 220px; }
+  .w-solar { left: 2.5%; bottom: 8%; width: 230px; }
+  .w-solar svg { width: 100%; margin-top: 8px; }
+  /* Raffstore: Ebene je Fenster; --p = Behang unten (0–1), --k = Lamellen zu (0–1) */
+  .raf { position: absolute; inset: 0; pointer-events: none; --p: 0; --k: 0; }
+  .raf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(calc(var(--t) * 1%) calc(var(--r) * 1%) calc((100 - var(--t) - var(--h) * var(--p)) * 1%) calc(var(--l) * 1%)); }
+  .raf-a { transition: filter .6s ease; }
+  .raf.dark .raf-a { filter: brightness(.36) saturate(.3); }
+  .raf-b { opacity: var(--k); transition: opacity .7s ease; }
+  .rail { position: absolute; left: calc(var(--l) * 1%); right: calc(var(--r) * 1%); top: calc((var(--t) + var(--h) * var(--p)) * 1% - .5%); height: .5%; border-radius: 1px; background: linear-gradient(#4a5059, #22262d); box-shadow: 0 2px 4px rgba(0,0,0,.55); opacity: 0; transition: opacity .2s; }
+  .raf.down .rail { opacity: 1; }
+  .raf-hit { position: absolute; z-index: 1; }
+  @media (hover: hover) and (pointer: fine) { .raf-hit { cursor: ns-resize; } .raf-hit:hover { box-shadow: inset 0 0 0 1px rgba(46,229,157,.35); } }
+  .pct { font-family: var(--mono); font-size: 11px; color: #2EE59D; margin-left: 6px; }
+  .pct:empty { display: none; }
+  .w-light { right: 2.5%; bottom: 8%; width: 300px; }
+  .rooms li { display: flex; align-items: center; gap: 10px; }
+  .rooms .tgl { flex: 1; min-width: 0; }
+  .rf { display: flex; gap: 4px; flex-shrink: 0; }
+  .rf-empty { width: 86px; }
+  .rf button { width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #F2F4F7; cursor: pointer; transition: background .2s, border-color .2s; }
+  @media (hover: hover) { .rf button:hover { border-color: rgba(46,229,157,.6); } }
+  .rf button.act { background: rgba(46,229,157,.16); border-color: #2EE59D; }
+  .rf button[aria-pressed="true"] { background: rgba(46,229,157,.16); border-color: #2EE59D; }
+  .rf button:disabled { opacity: .35; cursor: default; }
+  .rf button:focus-visible, .all button:focus-visible { outline: 2px solid #2EE59D; outline-offset: 2px; }
+  .rf svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .rf .lam { transition: d .3s; }
+  .rf button[aria-pressed="true"] .lam { d: path("M5 6.5h14M5 12h14M5 17.5h14"); stroke-width: 3; }
+  .raf-all { align-items: center; }
+  .raf-all .mono { font-size: 11px; color: rgba(242,244,247,.6); margin-right: 2px; }
+  .rooms { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+  .tgl { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; color: #F2F4F7; font: inherit; font-size: 14px; padding: 5px 0; cursor: pointer; text-align: left; }
+  .tgl i { flex-shrink: 0; width: 34px; height: 20px; border-radius: 99px; background: rgba(255,255,255,.18); position: relative; transition: background .25s; }
+  .tgl i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .25s; }
+  .tgl[aria-pressed="true"] i { background: #2EE59D; }
+  .tgl[aria-pressed="true"] i::after { transform: translateX(14px); }
+  .all { display: flex; gap: 6px; margin-top: 10px; }
+  .all button { flex: 1; font: inherit; font-size: 12.5px; padding: 7px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #F2F4F7; cursor: pointer; }
+  .all button:hover { border-color: #2EE59D; }
+
+  /* Tablet: Bedienung unter dem Haus, damit keine Fenster verdeckt werden */
+  @media (min-width: 761px) and (max-width: 1140px) {
+    .widgets { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 24px 28px; margin-top: -24px; }
+    .widgets > * { position: static; width: auto !important; }
+    .w-light { grid-column: 1 / -1; }
+    .rooms { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  }
+  @media (max-width: 760px) {
+    .copy { padding-top: 28px; }
+    .status { margin-bottom: 16px; font-size: 11.5px; }
+    .lead { font-size: 15.5px; margin: 14px 0 20px; }
+    .copy .ctas { flex-wrap: wrap; gap: 8px; }
+    .copy .ctas .btn { width: auto; flex: 1 1 auto; padding: 12px 14px; font-size: 14.5px; min-height: 44px; white-space: nowrap; }
+    .stage-wrap { margin-top: -10px; overflow: hidden; }
+    .stage { width: 190vw; margin-left: -45vw; }
+    /* Handy: kompaktes Steuerpanel statt seitlich scrollender Kacheln */
+    .widgets { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 6px; margin-top: -34px; }
+    .widgets > * { position: static; width: auto !important; }
+    .w-temp, .w-solar { display: grid; padding: 14px 16px; }
+    .w-temp .wv, .w-solar .wv { font-size: 26px; }
+    .w-temp, .w-solar { padding: 12px 10px 12px 14px !important; gap: 6px; }
+    .stepper { gap: 5px; }
+    .stepper button { width: 28px; height: 28px; }
+    .w-solar svg { margin-top: 4px; height: 22px; }
+    .w-light { grid-column: 1 / -1; padding: 16px; }
+    .rooms { grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+    .rooms li { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(min-content, 1fr); gap: 8px; }
+    .rf { gap: 6px; justify-content: center; }
+    .rf button { width: 40px; height: 40px; border-radius: 11px; }
+    .rf-empty { flex: 1; width: auto; }
+    .rf svg { width: 17px; height: 17px; }
+    .tgl span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tgl { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); border-radius: 12px; padding: 9px 10px 9px 12px; font-size: 13.5px; min-height: 44px; }
+    .tgl[aria-pressed="true"] { border-color: rgba(46,229,157,.45); background: rgba(46,229,157,.08); }
+    .tgl i { width: 30px; height: 18px; }
+    .tgl i::after { width: 12px; height: 12px; }
+    .tgl[aria-pressed="true"] i::after { transform: translateX(12px); }
+    .all button { min-height: 40px; }
+      .spot { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+  }
+  @media (max-width: 400px) { .rf { gap: 5px; } .rf button { width: 36px; height: 36px; } }
+  @media (max-width: 360px) { .step-w .wl { font-size: 12px; } .tgl { font-size: 12.5px !important; padding-left: 10px !important; gap: 6px !important; } .rf { gap: 4px; } .rf button { width: 32px; height: 36px; } .raf-all .mono { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .spot::after { animation: none; } .lit, .raf-a, .raf-b { transition: none; } }
+  @media (max-width: 520px) { .st-long { display: none; } .st-short { display: inline; } .status { font-size: 11px; letter-spacing: 0; padding: 6px 12px 6px 9px; gap: 8px; } }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.hero-live');
+  if (root) {
+    // Licht-an-Bild erst nach dem Hauptbild laden (schnellerer Seitenaufbau)
+    const loadLit = () => root.querySelectorAll<HTMLElement>('[data-srcset]').forEach((el) => {
+      el.setAttribute('srcset', el.dataset.srcset!);
+      if (el.dataset.src) el.setAttribute('src', el.dataset.src);
+    });
+    if (document.readyState === 'complete') loadLit(); else addEventListener('load', loadLit, { once: true });
+    const ids = [...new Set([...root.querySelectorAll<HTMLElement>('.spot')].map((s) => s.dataset.zone!))];
+    const state: Record<string, boolean> = {};
+    const count = root.querySelector('#lit-count')!;
+    const set = (id: string, on: boolean) => {
+      state[id] = on;
+      root.querySelectorAll<HTMLElement>(`[data-zone="${id}"]`).forEach((el) => {
+        if (el.classList.contains('lit')) el.classList.toggle('on', on);
+        else el.setAttribute('aria-pressed', String(on));
+      });
+      count.textContent = String(Object.values(state).filter(Boolean).length);
+      root.querySelector(`[data-raf-zone="${id}"]`)?.classList.toggle('dark', !on);
+    };
+    ids.forEach((id) => (state[id] = false));
+    let touched = false;
+    root.querySelectorAll<HTMLElement>('.spot, .tgl').forEach((b) => b.addEventListener('click', () => { touched = true; set(b.dataset.zone!, !state[b.dataset.zone!]); }));
+    root.querySelectorAll<HTMLElement>('[data-all]').forEach((b) => b.addEventListener('click', () => { touched = true; ids.forEach((id) => set(id, b.dataset.all === 'on')); }));
+    // Widgets: Solltemperatur und Solar-Zeitraum mit ▲▼ einstellen
+    const tw = root.querySelector<HTMLElement>('.w-temp');
+    if (tw) {
+      const T = JSON.parse(tw.dataset.i18n!); const ist = 20.5; let soll = 21.5;
+      const tv = tw.querySelector<HTMLElement>('#tv')!, tn = tw.querySelector<HTMLElement>('#tn')!;
+      const [tUp, tDown] = tw.querySelectorAll<HTMLButtonElement>('.stepper button');
+      const drawT = () => {
+        tv.textContent = soll.toFixed(1).replace('.', ',') + ' °C';
+        tn.textContent = soll > ist ? T.min.replace('{n}', String(Math.round((soll - ist) * 8))) : soll === ist ? T.hold : T.cool;
+        tUp.disabled = soll >= 26; tDown.disabled = soll <= 16;
+        tv.classList.remove('bump'); void tv.offsetWidth; tv.classList.add('bump');
+      };
+      tw.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => b.addEventListener('click', () => { soll = Math.max(16, Math.min(26, soll + 0.5 * +b.dataset.t!)); drawT(); }));
+    }
+    const sw = root.querySelector<HTMLElement>('.w-solar');
+    if (sw) {
+      const labels: string[] = JSON.parse(sw.dataset.periods!);
+      const vals = ['12,4', '68,9', '286'];
+      const paths = ['M0 28 C15 26 20 12 35 14 S55 4 70 8 S95 20 120 6', 'M0 22 C12 14 20 24 32 16 S52 8 64 18 S86 6 98 12 S112 18 120 10', 'M0 26 C18 22 28 12 46 16 S74 24 88 12 S108 4 120 8'];
+      let i = 0;
+      const [sUp, sDown] = sw.querySelectorAll<HTMLButtonElement>('.stepper button');
+      const sv = sw.querySelector<HTMLElement>('#sv')!, sl = sw.querySelector<HTMLElement>('#sl')!, sp = sw.querySelector<SVGPathElement>('#sp')!;
+      const drawS = () => {
+        sv.textContent = vals[i]; sl.textContent = labels[i]; sp.setAttribute('d', paths[i]);
+        sUp.disabled = i >= vals.length - 1; sDown.disabled = i <= 0;
+        const wv = sv.parentElement!; wv.classList.remove('bump'); void wv.offsetWidth; wv.classList.add('bump');
+      };
+      sDown.disabled = true;
+      sw.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.addEventListener('click', () => { i = Math.max(0, Math.min(vals.length - 1, i + +b.dataset.s!)); drawS(); }));
+    }
+    // Raffstore: fährt stufenlos (≈2,6 s für den ganzen Weg), Lamellen wenden, Stopp bei erneutem Tippen in Fahrtrichtung
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    type Raf = { el: HTMLElement; p: number; target: number; k: boolean; raf: number };
+    const rafs: Record<string, Raf> = {};
+    root.querySelectorAll<HTMLElement>('[data-raf-zone]').forEach((el) => { rafs[el.dataset.rafZone!] = { el, p: 0, target: 0, k: false, raf: 0 }; });
+    const btns = (id: string, cmd: string) => root.querySelector<HTMLButtonElement>(`[data-raf="${id}"][data-cmd="${cmd}"]`);
+    const paint = (id: string) => {
+      const r = rafs[id];
+      r.el.style.setProperty('--p', r.p.toFixed(4));
+      r.el.style.setProperty('--k', r.k && r.p > 0.002 ? '1' : '0');
+      const pc = root.querySelector(`[data-pct="${id}"]`); if (pc) pc.textContent = r.p > 0.002 ? `${Math.round(r.p * 100)} %` : '';
+      r.el.classList.toggle('down', r.p > 0.002);
+      const moving = r.target !== r.p;
+      btns(id, 'down')?.classList.toggle('act', moving && r.target > r.p);
+      btns(id, 'up')?.classList.toggle('act', moving && r.target < r.p);
+      const t = btns(id, 'tilt'); if (t) t.setAttribute('aria-pressed', String(r.k && r.p > 0.002));
+    };
+    const drive = (id: string, target: number) => {
+      const r = rafs[id]; r.target = target; cancelAnimationFrame(r.raf);
+      if (reduce) { r.p = target; paint(id); return; }
+      let last = performance.now();
+      const step = (now: number) => {
+        const d = Math.min(0.05, (now - last) / 1000); last = now;
+        const dir = Math.sign(r.target - r.p);
+        r.p = dir > 0 ? Math.min(r.target, r.p + d / 2.6) : Math.max(r.target, r.p - d / 2.6);
+        paint(id);
+        if (r.p !== r.target) r.raf = requestAnimationFrame(step);
+      };
+      r.raf = requestAnimationFrame(step); paint(id);
+    };
+    const cmd = (id: string, c: string) => {
+      const r = rafs[id]; if (!r) return;
+      const moving = r.target !== r.p;
+      if (c === 'down') { if (moving && r.target > r.p) { r.target = r.p; cancelAnimationFrame(r.raf); paint(id); } else drive(id, 1); }
+      if (c === 'up') { r.k = false; if (moving && r.target < r.p) { r.target = r.p; cancelAnimationFrame(r.raf); paint(id); } else drive(id, 0); }
+      // Lamellen wenden auf jeder Höhe; steht der Raffstore ganz oben, fährt er zuerst herunter
+      if (c === 'tilt') { r.k = !(r.k && r.p > 0.002); if (r.p <= 0.002) drive(id, 1); else paint(id); }
+    };
+    const stop = (id: string) => { const r = rafs[id]; r.target = r.p; cancelAnimationFrame(r.raf); paint(id); };
+    root.querySelectorAll<HTMLButtonElement>('[data-raf]').forEach((b) => {
+      const id = b.dataset.raf!, c = b.dataset.cmd!;
+      if (c === 'tilt') { b.addEventListener('click', () => { touched = true; cmd(id, c); }); return; }
+      let t0 = 0, pressed = false;
+      b.addEventListener('pointerdown', (e) => { if (e.button) return; touched = true; pressed = true; t0 = performance.now(); cmd(id, c); });
+      const release = () => { if (pressed && performance.now() - t0 > 350) stop(id); pressed = false; };
+      b.addEventListener('pointerup', release); b.addEventListener('pointerleave', release); b.addEventListener('pointercancel', release);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      // Tastatur (Enter/Leertaste) löst nur click aus
+      b.addEventListener('click', (e) => { if ((e as MouseEvent).detail === 0) { touched = true; cmd(id, c); } });
+    });
+    // Am Desktop: Raffstore direkt am Fenster mit der Maus auf die gewünschte Höhe ziehen
+    root.querySelectorAll<HTMLElement>('[data-raf-hit]').forEach((h) => {
+      const id = h.dataset.rafHit!;
+      const setFrom = (y: number) => { const b = h.getBoundingClientRect(); const r = rafs[id]; r.p = Math.max(0, Math.min(1, (y - b.top) / b.height)); r.target = r.p; paint(id); };
+      h.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.button) return;
+        touched = true; cancelAnimationFrame(rafs[id].raf); h.setPointerCapture(e.pointerId); setFrom(e.clientY); e.preventDefault();
+        const move = (ev: PointerEvent) => setFrom(ev.clientY);
+        const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); };
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-rafall]').forEach((b) => b.addEventListener('click', () => {
+      touched = true; const c = b.dataset.rafall!;
+      Object.keys(rafs).forEach((id, i) => setTimeout(() => { if (c === 'up') rafs[id].k = false; drive(id, c === 'down' ? 1 : 0); }, reduce ? 0 : i * 140));
+    }));
+    // Beim Laden gehen die Lichter nacheinander an (stoppt, sobald der Besucher selbst klickt)
+    const order = ['garten', 'wohnen', 'kueche'].filter((id) => ids.includes(id));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) order.forEach((id) => set(id, true));
+    else order.forEach((id, i) => setTimeout(() => { if (!touched) set(id, true); }, 900 + i * 700));
+    // Vorführung: danach fährt einmal der Raffstore im Wohnzimmer herunter (nicht, wenn der Besucher schon selbst bedient)
+    if (!reduce) setTimeout(() => { if (!touched && rafs.wohnen) drive('wohnen', 1); }, 3600);
+  }
+</script>

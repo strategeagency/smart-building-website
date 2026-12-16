@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { site } from '../data/site';
+import { path, other, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const sq = lang === 'sq';
+---
+<!-- Alle Angaben in [Klammern] vor dem Livegang ersetzen. Zentrale Daten stehen in src/data/site.ts -->
+<Base lang={lang} alt={path(other(lang), 'impressum')} title="Impressum" description={sq ? 'Impressum i Smart Building, Leverkusen.' : 'Impressum von Smart Building, Leverkusen.'} noindex>
+  <PageHero lang={lang} crumbs={[{ label: 'Impressum' }]} title="Impressum" />
+  <section class="sec">
+    <div class="wrap prose">
+      {sq && <p><strong>Shënim:</strong> Ky është një përkthim për lehtësi. Ligjërisht e vlefshme është <a href={path('de', 'impressum')}>versioni gjermanisht</a>.</p>}
+      <h2>{sq ? 'Të dhënat sipas § 5 DDG' : 'Angaben gemäß § 5 DDG'}</h2>
+      <p>{site.name}<br />{sq ? 'Pronari' : 'Inhaber'}: {site.inhaber}<br />{site.strasse}<br />{site.plz} {site.ort}<br />{sq ? 'Gjermani' : site.land}</p>
+
+      <h2>{sq ? 'Kontakt' : 'Kontakt'}</h2>
+      <p>{sq ? 'Telefoni' : 'Telefon'}: {site.telefon}<br />E-Mail: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+
+      {site.ustId && <h2>{sq ? 'Tatimi mbi vlerën e shtuar' : 'Umsatzsteuer'}</h2>}
+      {site.ustId && <p>{sq ? 'Numri i identifikimit për TVSH sipas § 27a të Ligjit gjerman për TVSH' : 'Umsatzsteuer-Identifikationsnummer gemäß § 27a Umsatzsteuergesetz'}: {site.ustId}</p>}
+
+      {site.berufsrecht && <h2>{sq ? 'Të dhënat profesionale' : 'Berufsrechtliche Angaben'}</h2>}
+      {site.berufsrecht && <p>{site.berufsrecht}</p>}
+
+      <h2>{sq ? 'Përgjegjës për përmbajtjen' : 'Verantwortlich für den Inhalt'}</h2>
+      <p>{site.inhaber}, {sq ? 'adresa si më sipër' : 'Anschrift wie oben'}</p>
+
+      <h2>{sq ? 'Zgjidhja e mosmarrëveshjeve me konsumatorët' : 'Verbraucherstreitbeilegung'}</h2>
+      <p>{sq ? 'Nuk jemi të gatshëm dhe as të detyruar të marrim pjesë në procedura për zgjidhjen e mosmarrëveshjeve para një organi pajtimi për konsumatorët.' : 'Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.'}</p>
+
+      <h2>{sq ? 'Përgjegjësia për përmbajtjen dhe lidhjet' : 'Haftung für Inhalte und Links'}</h2>
+      <p>{sq ? 'Përmbajtja e kësaj faqeje është krijuar me kujdesin më të madh. Megjithatë nuk mund të garantojmë saktësinë, plotësinë dhe aktualitetin. Për përmbajtjen e faqeve të jashtme të lidhura përgjigjen vetëm operatorët e tyre. Nëse mësojmë për shkelje ligjore, i heqim menjëherë lidhjet përkatëse.' : 'Die Inhalte dieser Website wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität können wir jedoch keine Gewähr übernehmen. Für Inhalte verlinkter externer Seiten sind ausschließlich deren Betreiber verantwortlich. Bei Bekanntwerden von Rechtsverletzungen entfernen wir entsprechende Links umgehend.'}</p>
+
+      <h2>{sq ? 'E drejta e autorit' : 'Urheberrecht'}</h2>
+      <p>{sq ? 'Tekstet, grafikat dhe logoja e kësaj faqeje mbrohen nga ligji gjerman për të drejtën e autorit. Markat e përmendura si KNX, DALI, BACnet, Modbus dhe Home Assistant janë pronë e zotëruesve të tyre.' : 'Texte, Grafiken und Logo dieser Website unterliegen dem deutschen Urheberrecht. Die Nutzung außerhalb der Grenzen des Urheberrechts bedarf der schriftlichen Zustimmung. Genannte Marken wie KNX, DALI, BACnet, Modbus und Home Assistant sind Eigentum ihrer jeweiligen Inhaber.'}</p>
+    </div>
+  </section>
+</Base>

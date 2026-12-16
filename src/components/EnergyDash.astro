@@ -1,0 +1,113 @@
+---
+// Energie-Dashboard mit Beispielwerten (zählt beim Einblenden hoch)
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const e = useT(lang).home.energy;
+const week = [38, 52, 44, 61, 58, 71, 49]; // kWh pro Tag (Beispiel)
+const total = week.reduce((a, b) => a + b, 0);
+const max = 80, W = 320, H = 150;
+const pts = week.map((v, i) => [Math.round((i / (week.length - 1)) * W), Math.round(H - (v / max) * H)]);
+const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
+const area = `${line} L${W} ${H} L0 ${H} Z`;
+const fmt = (n: number, d = 0) => n.toLocaleString(lang === 'sq' ? 'sq-AL' : 'de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+---
+<div class="dash" data-dash>
+  <article class="glass w-week" data-reveal>
+    <header><span>{e.week}</span><span class="pill">kWh</span></header>
+    <p class="big"><span data-count={total}>{fmt(total)}</span> <small>kWh</small></p>
+    <svg viewBox={`-6 -44 ${W + 12} ${H + 50}`} class="chart" aria-hidden="true">
+      <defs>
+        <linearGradient id="solar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547" stop-opacity=".75" /><stop offset="1" stop-color="#FFB547" stop-opacity="0" /></linearGradient>
+      </defs>
+      <path d={area} fill="url(#solar)" class="area" />
+      <path d={line} fill="none" stroke="#FFC56B" stroke-width="2.5" stroke-linejoin="round" class="line" />
+      {pts.map(([x, y], i) => i === 5 && <g><circle cx={x} cy={y} r="5" fill="#0E1116" stroke="#FFC56B" stroke-width="3" /><rect x={x - 34} y={y - 36} width="68" height="24" rx="12" fill="#F2F4F7" /><text x={x} y={y - 19.5} text-anchor="middle" font-size="12" font-family="IBM Plex Mono" fill="#0E1116">{week[i]} kWh</text></g>)}
+    </svg>
+    <div class="days">{e.days.map((d) => <span>{d}</span>)}</div>
+  </article>
+
+  <article class="glass w-self" data-reveal style="--d:.08s">
+    <header><span>{e.self}</span></header>
+    <div class="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" />
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#2EE59D" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="74 100" transform="rotate(-90 60 60)" class="arc" />
+      </svg>
+      <p class="big center"><span data-count="74">74</span><small>%</small></p>
+    </div>
+    <p class="note">{e.selfNote}</p>
+  </article>
+
+  <article class="glass w-wall" data-reveal style="--d:.16s">
+    <header><span>{e.wallbox}</span><span class="dot"></span></header>
+    <p class="big"><span data-count="7.4" data-dec="1">{fmt(7.4, 1)}</span> <small>{e.wallboxUnit}</small></p>
+    <div class="bar"><i></i></div>
+    <p class="note">{e.wallboxState}</p>
+  </article>
+
+  <article class="glass w-heat" data-reveal style="--d:.24s">
+    <header><span>{e.heat}</span></header>
+    <p class="big"><span data-count="52">52</span> <small>{e.heatUnit}</small></p>
+    <div class="ticks" aria-hidden="true">{Array.from({ length: 24 }).map((_, i) => <i class={i < 16 ? 'on' : ''}></i>)}</div>
+    <p class="note">{e.heatState}</p>
+  </article>
+</div>
+
+<style>
+  .dash { display: grid; grid-template-columns: 1.6fr 1fr 1fr; grid-template-rows: auto auto; gap: 16px; }
+  .glass { padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .w-week { grid-row: span 2; }
+  .w-self { grid-row: span 2; }
+  header { display: flex; justify-content: space-between; align-items: center; color: rgba(242,244,247,.75); font-size: 15px; }
+  .pill { font-family: var(--mono); font-size: 11px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 3px 9px; }
+  .big { font-family: var(--display); font-size: 44px; font-weight: 300; letter-spacing: -.03em; line-height: 1; margin: 4px 0 0; }
+  .big small { font-size: 16px; font-weight: 400; color: rgba(242,244,247,.6); letter-spacing: 0; margin-left: 4px; }
+  .chart { width: 100%; height: auto; margin-top: auto; }
+  .days { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: rgba(242,244,247,.55); }
+  .ring { position: relative; width: min(180px, 100%); margin: 8px auto 0; }
+  .ring svg { width: 100%; height: auto; }
+  .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 40px; }
+  .center small { margin-left: 2px; }
+  .note { margin: 0; font-size: 14px; color: rgba(242,244,247,.65); }
+  .w-self .note { text-align: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #2EE59D; box-shadow: 0 0 0 5px rgba(46,229,157,.18); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(46,229,157,0); } }
+  .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 68%; border-radius: 99px; background: repeating-linear-gradient(90deg, #2EE59D 0 14px, #5CF0B5 14px 28px); background-size: 56px 100%; animation: flow 1.6s linear infinite; }
+  @keyframes flow { to { background-position: 56px 0; } }
+  .ticks { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 26px; align-items: end; overflow: hidden; }
+  .ticks i { min-width: 0; }
+  .ticks i { display: block; height: 60%; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .ticks i.on { background: linear-gradient(#FFC56B, #FF8F4A); height: 100%; }
+  .js [data-dash] .line { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 1.6s ease .2s; }
+  .js [data-dash] .area { opacity: 0; transition: opacity 1s ease .8s; }
+  .js [data-dash] .arc { stroke-dasharray: 0 100; transition: stroke-dasharray 1.4s cubic-bezier(.2,.7,.2,1) .3s; }
+  .js [data-dash].live .line { stroke-dashoffset: 0; }
+  .js [data-dash].live .area { opacity: 1; }
+  .js [data-dash].live .arc { stroke-dasharray: 74 100; }
+  @media (max-width: 960px) { .dash { grid-template-columns: 1fr 1fr; } .w-week { grid-column: 1 / -1; grid-row: auto; } .w-self { grid-row: span 2; } }
+  @media (max-width: 560px) { .dash { grid-template-columns: 1fr; } .w-self { grid-row: auto; } .big { font-size: 38px; } }
+  @media (prefers-reduced-motion: reduce) { .dot, .bar i { animation: none; } }
+</style>
+
+<script>
+  const dash = document.querySelector<HTMLElement>('[data-dash]');
+  if (dash) {
+    const loc = document.documentElement.lang === 'sq' ? 'sq-AL' : 'de-DE';
+    const run = () => {
+      dash.classList.add('live');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      dash.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+        const end = +el.dataset.count!, dec = +(el.dataset.dec ?? 0), t0 = performance.now();
+        const step = (now: number) => {
+          const k = Math.min(1, (now - t0) / 1400), v = end * (1 - Math.pow(1 - k, 3));
+          el.textContent = v.toLocaleString(loc, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    };
+    new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { run(); io.disconnect(); } }, { threshold: 0.3 }).observe(dash);
+  }
+</script>

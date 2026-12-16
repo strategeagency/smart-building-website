@@ -1,0 +1,300 @@
+---
+// Demo-Haus: pro Raum ein Foto (Licht aus / Licht an), der Dimmer blendet stufenlos über – wie im Hero.
+// Kompakt gebaut, damit es auf dem Handy auf einen Bildschirm passt.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { useT, type Lang } from '../i18n';
+interface Props { lang?: Lang }
+const { lang = 'de' } = Astro.props;
+const D = useT(lang).ui.demo;
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/bilder/raum-*.jpg', { eager: true });
+const pic = (name: string) => files[`../assets/bilder/${name}.jpg`]?.default;
+const rafFiles = import.meta.glob<{ default: ImageMetadata }>('../assets/bilder/raum-*-raf-*.webp', { eager: true });
+const widths = [480, 800, 1200];
+const variants = async (src: ImageMetadata) => {
+  const set = async (format: 'avif' | 'webp', quality: number) => {
+    const imgs = await Promise.all(widths.map((w) => getImage({ src, width: w, format, quality })));
+    return { src: imgs[1].src, srcset: imgs.map((i, k) => `${i.src} ${widths[k]}w`).join(', ') };
+  };
+  return { avif: await set('avif', 55), webp: await set('webp', 72) };
+};
+const rooms = [
+  { id: 'wohnen' },
+  { id: 'kueche' },
+  { id: 'bad' },
+  { id: 'flur' },
+  { id: 'schlafen' },
+  { id: 'kind' },
+  { id: 'buero' },
+] as const;
+const imgs = await Promise.all(rooms.map(async (r) => {
+  const aus = pic(`raum-${r.id}-aus`), an = pic(`raum-${r.id}-an`);
+  return { ...r, aus: aus ? await variants(aus) : null, an: an ? await variants(an) : null };
+}));
+const sizes = '(max-width: 760px) 100vw, 680px';
+// Raffstore je Raum: Fensterflächen in % des Bildes [oben links, oben rechts, unten rechts, unten links]
+const rafQuads: Record<string, number[][][]> = {
+  wohnen: [[[24.5, 31], [77, 31], [77, 66], [24.5, 66]], [[81.5, 26.5], [100, 20.5], [100, 77], [81.5, 73]]],
+  kueche: [[[19, 16], [46, 21.5], [46, 53], [19, 55]]],
+  schlafen: [[[0, 20], [28.5, 34], [28.5, 66], [0, 79]]],
+  kind: [[[9.5, 26], [39, 26], [39, 53], [9.5, 53]], [[8.5, 55], [25, 55], [25, 86], [8.5, 86]]],
+  buero: [[[10, 11], [48, 20], [48, 57], [10, 58.5]]],
+};
+const rafImgs: Record<string, { a: Awaited<ReturnType<typeof variants>>; b: Awaited<ReturnType<typeof variants>> }> = {};
+for (const id of Object.keys(rafQuads)) {
+  // WebP mit Transparenz: Lamellen nur auf dem Glas, Möbel davor bleiben sichtbar
+  const a = rafFiles[`../assets/bilder/raum-${id}-raf-schraeg.webp`]?.default, b = rafFiles[`../assets/bilder/raum-${id}-raf-zu.webp`]?.default;
+  if (a && b) rafImgs[id] = { a: await variants(a), b: await variants(b) };
+}
+---
+<div class="dh" id="demo" aria-label={D.label} data-i18n={JSON.stringify(D)}>
+  <div class="dh-head">
+    <p class="dh-title">{D.title}</p>
+    <span class="live mono"><i aria-hidden="true"></i>LIVE <span id="clock">08:00</span></span>
+  </div>
+
+  <div class="chips" role="group" aria-label={D.planLabel}>
+    {rooms.map((r) => (
+      <button type="button" class="chip" data-room={r.id} aria-pressed="false"><i aria-hidden="true"></i>{D.rooms[r.id]}</button>
+    ))}
+  </div>
+
+  <div class="view">
+    {imgs.map((r) => (
+      <div class="scene" data-view={r.id}>
+        {r.aus && <picture><source type="image/avif" srcset={r.aus.avif.srcset} sizes={sizes} /><img class="off" src={r.aus.webp.src} srcset={r.aus.webp.srcset} sizes={sizes} alt={D.rooms[r.id]} loading="lazy" decoding="async" width="1600" height="900" /></picture>}
+        {r.an && <picture><source type="image/avif" srcset={r.an.avif.srcset} sizes={sizes} /><img class="on" src={r.an.webp.src} srcset={r.an.webp.srcset} sizes={sizes} alt="" aria-hidden="true" loading="lazy" decoding="async" width="1600" height="900" /></picture>}
+        {rafImgs[r.id] && rafQuads[r.id].map((q) => (
+          <div class="rw" data-q={JSON.stringify(q)} aria-hidden="true">
+            <picture><source type="image/avif" srcset={rafImgs[r.id].a.avif.srcset} sizes={sizes} /><img class="ra" src={rafImgs[r.id].a.webp.src} srcset={rafImgs[r.id].a.webp.srcset} sizes={sizes} alt="" loading="lazy" decoding="async" width="1600" height="900" /></picture>
+            <picture><source type="image/avif" srcset={rafImgs[r.id].b.avif.srcset} sizes={sizes} /><img class="rb" src={rafImgs[r.id].b.webp.src} srcset={rafImgs[r.id].b.webp.srcset} sizes={sizes} alt="" loading="lazy" decoding="async" width="1600" height="900" /></picture>
+          </div>
+        ))}
+      </div>
+    ))}
+    <div class="ov ov-tl"><span class="mono" id="room-ga">KNX 1/1/1</span><strong id="room-name">{D.rooms.wohnen}</strong></div>
+    <div class="ov ov-tr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0z" /></svg><span id="t-badge">21,0 °C</span></div>
+    <div class="ov ov-br" id="alarm-ov" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" /></svg><span>{D.alarmOn}</span></div>
+    <div class="ov ov-bl"><span class="bulb" aria-hidden="true"></span><span id="dim-badge">0 %</span></div>
+  </div>
+
+  <div class="ctl" aria-live="polite">
+    <label class="sl"><span class="sl-l mono">{D.light}</span><input id="dim" class="rng amber" type="range" min="0" max="100" step="5" value="0" /><span class="sl-v" id="dim-val">{D.off}</span></label>
+    <div class="sl rafrow" role="group" aria-label={D.blind}>
+      <span class="sl-l mono">{D.blind}</span>
+      <span class="rbtns"><span class="na-txt">{D.noWindow}</span>
+        <button type="button" data-rc="up" aria-label={D.rafUp}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" /></svg></button>
+        <button type="button" data-rc="tilt" aria-pressed="false" aria-label={D.rafTilt}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg></button>
+        <button type="button" data-rc="down" aria-label={D.rafDown}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button>
+      </span>
+      <span class="sl-v" id="raf-val">{D.open}</span>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="temp" role="group" aria-label={D.heating}>
+      <button type="button" id="t-minus" aria-label={D.tempDown}>−</button>
+      <span class="t-val" id="t-val">21,0 °C</span>
+      <button type="button" id="t-plus" aria-label={D.tempUp}>+</button>
+    </div>
+    <div class="scenes" role="group" aria-label={D.scenes}>
+      <button type="button" data-scene="morgen" title={D.sceneNames.morgen}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg><span>{D.sceneNames.morgen}</span></button>
+      <button type="button" data-scene="kino" title={D.sceneNames.kino}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9l5 3-5 3z" /></svg><span>{D.sceneNames.kino}</span></button>
+      <button type="button" data-scene="weg" title={D.sceneNames.weg}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" /></svg><span>{D.sceneNames.weg}</span></button>
+    </div>
+  </div>
+
+</div>
+
+<style is:global>
+.dh{--amber:#FFC56B;container-type:inline-size;position:relative;border-radius:26px;padding:16px;background:linear-gradient(160deg,rgba(33,53,58,.55),rgba(14,17,22,.92) 55%),#12161C;border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 80px -40px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.05);color:#F2F4F7;display:grid;gap:10px}
+.dh-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 2px 0}
+.dh-title{margin:0;font-family:var(--display);font-size:19px;font-weight:500;letter-spacing:-.01em}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.06em;color:rgba(242,244,247,.75);padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);white-space:nowrap}
+.live i{width:7px;height:7px;border-radius:50%;background:#2EE59D;box-shadow:0 0 0 3px rgba(46,229,157,.2);animation:dhPulse 2s infinite}
+@keyframes dhPulse{50%{box-shadow:0 0 0 7px rgba(46,229,157,0)}}
+
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding-inline:16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13.5px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:rgba(242,244,247,.8);cursor:pointer;transition:all .25s;white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:#3A4351;transition:all .3s}
+.chip.lit i{background:var(--amber);box-shadow:0 0 8px 1px rgba(255,197,107,.8)}
+.chip[aria-pressed="true"]{background:#F2F4F7;color:#0E1116;border-color:#F2F4F7}
+.chip:focus-visible{outline:2px solid #2EE59D;outline-offset:2px}
+
+.view{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#0B0E12;isolation:isolate}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.scene.active{opacity:1}
+.scene:not(.active):not(.seen){display:none}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scene .on{opacity:var(--dim,0);transition:opacity .45s ease}
+.rw{position:absolute;inset:0;clip-path:polygon(0 0,0 0,0 0);filter:brightness(calc(.42 + var(--dim,0) * .58));transition:filter .45s ease}
+.rw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rw .rb{opacity:var(--k,0);transition:opacity .6s ease}
+.rafrow{grid-template-columns:78px minmax(0,1fr) 62px;cursor:default}
+.rbtns{display:flex;gap:6px}
+.rbtns button{flex:1;height:34px;display:grid;place-items:center;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#F2F4F7;cursor:pointer;transition:all .2s}
+@media (hover:hover){.rbtns button:hover{border-color:#2EE59D}}
+.na-txt{display:none;align-self:center;font-size:13.5px;color:rgba(242,244,247,.55)}
+.rafrow.na .rbtns button{display:none}
+.rafrow.na .na-txt{display:block}
+.rafrow.na .sl-v{color:rgba(242,244,247,.4)}
+.rbtns button.act,.rbtns button[aria-pressed="true"]{background:rgba(46,229,157,.16);border-color:#2EE59D}
+.rbtns button:disabled{opacity:.3;cursor:not-allowed}
+.rbtns button:focus-visible{outline:2px solid #2EE59D;outline-offset:2px}
+.rbtns svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.view::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,14,.55),transparent 30%,transparent 62%,rgba(8,10,14,.6));pointer-events:none;z-index:1}
+.ov{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#F2F4F7}
+.ov-tl{top:12px;left:14px;flex-direction:column;align-items:flex-start;gap:0}
+.ov-tl .mono{font-size:10.5px;letter-spacing:.08em;color:rgba(242,244,247,.7)}
+.ov-tl strong{font-family:var(--display);font-weight:500;font-size:clamp(17px,4cqi,22px);letter-spacing:-.01em}
+.ov-tr,.ov-bl,.ov-br{padding:6px 11px;border-radius:999px;background:rgba(14,17,22,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:var(--mono);font-size:12px}
+.ov-tr{top:12px;right:12px}
+.ov-bl{left:12px;bottom:12px}
+.ov-br{right:12px;bottom:12px;color:#FFC56B;border-color:rgba(255,197,107,.45)}
+.ov-br[hidden]{display:none}
+.ov svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bulb{width:8px;height:8px;border-radius:50%;background:#3A4351;transition:all .3s}
+.dh.lit-now .bulb{background:var(--amber);box-shadow:0 0 10px 2px rgba(255,197,107,.8)}
+
+.ctl{display:grid;gap:6px}
+.sl{display:grid;grid-template-columns:78px minmax(0,1fr) 62px;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);cursor:pointer}
+.sl-l{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(242,244,247,.6)}
+.sl-v{font-family:var(--display);font-size:15px;text-align:right;white-space:nowrap}
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;padding:0;min-height:0;border:0;box-shadow:none;cursor:pointer}
+.rng.amber{background:linear-gradient(90deg,#FFB35C calc(var(--v,0)*1%),rgba(255,255,255,.1) calc(var(--v,0)*1%))}
+.rng:disabled{opacity:.3;cursor:not-allowed}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#F2F4F7;border:3px solid #12161C;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 4px 10px rgba(0,0,0,.4)}
+.rng::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#F2F4F7;border:3px solid #12161C}
+.rng:focus-visible{outline:2px solid #2EE59D;outline-offset:4px}
+
+.row2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}
+.temp{display:flex;align-items:center;gap:10px;padding:6px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.temp button{width:36px;height:36px;flex-shrink:0;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#F2F4F7;font-size:17px;cursor:pointer;transition:all .2s}
+@media (hover:hover){.temp button:hover{border-color:#2EE59D;background:rgba(46,229,157,.1)}}
+.t-val{font-family:var(--display);font-size:17px;min-width:62px;text-align:center;white-space:nowrap}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.scenes button{min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#F2F4F7;cursor:pointer;transition:all .25s}
+.scenes button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scenes svg{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){.scenes button:hover{border-color:rgba(46,229,157,.6)}}
+.scenes button.on{background:linear-gradient(135deg,rgba(46,229,157,.22),rgba(46,229,157,.06));border-color:#2EE59D}
+
+
+@container (min-width:560px){ .chips{flex-wrap:wrap;margin:0;padding:0;overflow:visible} }
+@container (max-width:520px){
+    .row2{grid-template-columns:1fr}
+  .temp{justify-content:space-between}
+  .sl,.rafrow{grid-template-columns:64px minmax(0,1fr) 54px;gap:10px;padding:9px 12px}
+  .rbtns button{height:38px}
+}
+@container (max-width:380px){ .scenes button{flex-direction:column;gap:3px;padding:8px 4px;font-size:11.5px} .scenes svg{width:18px;height:18px} }
+@media (max-width:560px){ .dh{padding:12px;border-radius:22px;gap:8px} .chips{margin:0 -12px;padding:0 12px} .view{aspect-ratio:16/10} }
+@media (prefers-reduced-motion:reduce){ .live i{animation:none} .scene,.scene .on,.rw,.rw .rb{transition:none} }
+</style>
+
+<script is:inline>
+(()=>{
+const root=document.getElementById('demo');const D=JSON.parse(root.dataset.i18n);
+const GA={wohnen:1,kueche:2,bad:3,flur:4,schlafen:5,kind:6,buero:7};
+const chips=[...root.querySelectorAll('.chip')];
+const scenesEl={};root.querySelectorAll('.scene').forEach(s=>scenesEl[s.dataset.view]=s);
+const S={};chips.forEach(c=>S[c.dataset.room]={dim:0,temp:21,p:0,t:0,k:false,af:0});
+const hasRaf=id=>!!scenesEl[id]&&!!scenesEl[id].querySelector('.rw');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+S.wohnen.dim=60;S.flur.dim=30;
+let sel='wohnen';
+const $=id=>document.getElementById(id);
+const fmtT=t=>t.toFixed(1).replace('.',',')+' °C';
+const name=id=>D.rooms[id];
+function draw(){
+  chips.forEach(c=>{const id=c.dataset.room;c.classList.toggle('lit',S[id].dim>0);c.setAttribute('aria-pressed',String(id===sel))});
+  Object.entries(scenesEl).forEach(([id,el])=>{const on=id===sel;el.classList.toggle('active',on);if(on)el.classList.add('seen');el.style.setProperty('--dim',(S[id].dim/100).toFixed(2))});
+  const s=S[sel];
+  root.classList.toggle('lit-now',s.dim>0);
+  $('room-name').textContent=name(sel);$('room-ga').textContent='KNX 1/1/'+GA[sel];
+  const dimTxt=s.dim?s.dim+' %':D.off;
+  $('dim').value=s.dim;$('dim').style.setProperty('--v',s.dim);$('dim-val').textContent=dimTxt;$('dim-badge').textContent=D.light+' '+dimTxt;
+  $('t-val').textContent=fmtT(s.temp);$('t-badge').textContent=fmtT(s.temp);
+  Object.keys(S).forEach(paintRaf);
+  const has=hasRaf(sel);root.querySelectorAll('[data-rc]').forEach(b=>b.disabled=!has);
+}
+// Raffstore: Polygon je Fenster aus Bild-% in Box-Pixel umrechnen (Bild ist per object-fit:cover beschnitten)
+function paintRaf(id){
+  const sc=scenesEl[id];if(!sc)return;const r=S[id];
+  sc.querySelectorAll('.rw').forEach(w=>{
+    const q=JSON.parse(w.dataset.q);const bw=sc.clientWidth,bh=sc.clientHeight;if(!bw)return;
+    const ia=2752/1536,ba=bw/bh;let dw=bw,dh=bh,ox=0,oy=0;
+    if(ba<ia){dw=bh*ia;ox=(dw-bw)/2}else{dh=bw/ia;oy=(dh-bh)/2}
+    const P=([x,y])=>[x/100*dw-ox,y/100*dh-oy];
+    const [tl,tr,br,bl]=q.map(P);const lerp=(a,b)=>[a[0]+(b[0]-a[0])*r.p,a[1]+(b[1]-a[1])*r.p];
+    const pts=[tl,tr,lerp(tr,br),lerp(tl,bl)];
+    w.style.clipPath=r.p>0.002?'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')':'polygon(0 0,0 0,0 0)';
+    w.style.setProperty('--k',r.k&&r.p>0.002?'1':'0');
+  });
+  if(id===sel){
+    const moving=r.t!==r.p;
+    root.querySelector('.rafrow').classList.toggle('na',!hasRaf(id));
+    $('raf-val').textContent=!hasRaf(id)?'–':r.p<=0.002?D.open:r.p>=0.998&&r.k?D.closed:Math.round(r.p*100)+' %';
+    root.querySelector('[data-rc=down]').classList.toggle('act',moving&&r.t>r.p);
+    root.querySelector('[data-rc=up]').classList.toggle('act',moving&&r.t<r.p);
+    root.querySelector('[data-rc=tilt]').setAttribute('aria-pressed',String(r.k&&r.p>0.002));
+  }
+}
+function drive(id,t){
+  const r=S[id];r.t=t;cancelAnimationFrame(r.af);
+  if(reduce){r.p=t;paintRaf(id);return}
+  let last=performance.now();
+  const step=now=>{const d=Math.min(.05,(now-last)/1000);last=now;r.p=r.t>r.p?Math.min(r.t,r.p+d/2.6):Math.max(r.t,r.p-d/2.6);paintRaf(id);if(r.p!==r.t)r.af=requestAnimationFrame(step)};
+  r.af=requestAnimationFrame(step);paintRaf(id);
+}
+function rafCmd(c){
+  const r=S[sel];if(!hasRaf(sel))return;const moving=r.t!==r.p;
+  const stop=()=>{r.t=r.p;cancelAnimationFrame(r.af);paintRaf(sel)};
+  if(c==='down'){if(moving&&r.t>r.p)stop();else drive(sel,1)}
+  if(c==='up'){r.k=false;if(moving&&r.t<r.p)stop();else drive(sel,0)}
+  if(c==='tilt'){r.k=!(r.k&&r.p>0.002);if(r.p<=0.002)drive(sel,1);else paintRaf(sel)}
+}
+let ready=false;let minutes=8*60;
+function tick(){minutes+=1;const h=String(Math.floor(minutes/60)%24).padStart(2,'0'),m=String(minutes%60).padStart(2,'0');$('clock').textContent=h+':'+m}
+function log(){
+  tick();
+  if(ready)document.dispatchEvent(new CustomEvent('knx:telegram'));
+}
+chips.forEach(c=>c.addEventListener('click',()=>{sel=c.dataset.room;draw();c.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}));
+// Manuelle Änderung beendet die aktive Szene
+const endScene=()=>{root.querySelectorAll('[data-scene]').forEach(x=>x.classList.remove('on'));$('alarm-ov').hidden=true};
+$('dim').addEventListener('input',e=>{S[sel].dim=+e.target.value;endScene();draw()});
+$('dim').addEventListener('change',()=>log());
+function temp(d){S[sel].temp=Math.max(16,Math.min(26,S[sel].temp+d));endScene();draw();log()}
+$('t-minus').onclick=()=>temp(-.5);$('t-plus').onclick=()=>temp(.5);
+// Raffstore-Tasten: kurz tippen = ganz fahren / stoppen, gedrückt halten = fahren solange gedrückt
+root.querySelectorAll('[data-rc]').forEach(b=>{
+  const c=b.dataset.rc;
+  if(c==='tilt'){b.addEventListener('click',()=>{endScene();rafCmd(c);log()});return}
+  let t0=0,pressed=false;
+  b.addEventListener('pointerdown',e=>{if(e.button)return;pressed=true;t0=performance.now();endScene();rafCmd(c)});
+  const rel=()=>{if(pressed&&performance.now()-t0>350){const r=S[sel];r.t=r.p;cancelAnimationFrame(r.af);paintRaf(sel)}if(pressed)log();pressed=false};
+  b.addEventListener('pointerup',rel);b.addEventListener('pointerleave',rel);b.addEventListener('pointercancel',rel);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',e=>{if(e.detail===0){endScene();rafCmd(c);log()}});
+});
+addEventListener('resize',()=>Object.keys(S).forEach(paintRaf));
+const SCENES={
+  morgen:{apply(){Object.entries(S).forEach(([id,s])=>{s.dim=80;s.temp=21.5;s.k=false;drive(id,0)});}},
+  kino:{apply(){Object.entries(S).forEach(([id,s])=>{s.dim=15;if(hasRaf(id)){s.k=true;drive(id,1)}});}},
+  weg:{apply(){Object.entries(S).forEach(([id,s])=>{s.dim=0;s.temp=18;if(hasRaf(id)){s.k=false;drive(id,1)}});}},
+};
+root.querySelectorAll('[data-scene]').forEach(b=>b.addEventListener('click',()=>{
+  // Szene wirkt aufs ganze Haus, die Ansicht bleibt im gewählten Raum
+  const key=b.dataset.scene;SCENES[key].apply();$('alarm-ov').hidden=key!=='weg';
+  root.querySelectorAll('[data-scene]').forEach(x=>x.classList.toggle('on',x===b));
+  draw();log();
+}));
+// Alle Raumbilder vorladen, sobald das Demo-Haus in Sichtweite kommt
+if('IntersectionObserver' in window){new IntersectionObserver((es,io)=>{if(es[0].isIntersecting){root.querySelectorAll('.scene').forEach(s=>s.classList.add('seen'));root.querySelectorAll('.scene img').forEach(i=>i.loading='eager');io.disconnect()}},{rootMargin:'400px'}).observe(root)}
+draw();
+ready=true;
+})();
+</script>

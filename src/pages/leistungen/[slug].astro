@@ -1,0 +1,8 @@
+---
+import View from '../../views/Leistung.astro';
+import { getLeistungen } from '../../data/leistungen';
+export function getStaticPaths() {
+  return getLeistungen('de').map((l) => ({ params: { slug: l.slug }, props: { l } }));
+}
+---
+<View lang="de" l={Astro.props.l} />

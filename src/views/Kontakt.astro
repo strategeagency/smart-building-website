@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import KontaktForm from '../components/KontaktForm.astro';
+import { site } from '../data/site';
+import { useT, path, other, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const p = t.kontakt;
+---
+<Base lang={lang} alt={path(other(lang), 'kontakt')} title={p.title} description={p.description}>
+  <PageHero lang={lang} crumbs={[{ label: p.crumb }]} eyebrow={p.eyebrow} title={p.h1} lead={p.lead} />
+  <section class="sec">
+    <div class="wrap grid">
+      <aside>
+        <dl>
+          <div><dt>{p.phone}</dt><dd>{site.telefonLink ? <a href={`tel:${site.telefonLink}`}>{site.telefon}</a> : site.telefon}</dd></div>
+          {site.whatsapp && <div><dt>WhatsApp</dt><dd><a href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(t.ui.waText)}`} target="_blank" rel="noopener">{site.telefon}</a></dd></div>}
+          <div><dt>{p.email}</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd></div>
+          <div><dt>{p.location}</dt><dd>{site.strasse}<br />{site.plz} {site.ort}</dd></div>
+          <div><dt>{p.languages}</dt><dd>{p.languagesValue}</dd></div>
+          <div><dt>{p.area}</dt><dd class="muted small">{site.einzugsgebiet.join(' · ')}</dd></div>
+        </dl>
+        <div class="card next">
+          <p class="mono">{p.next}</p>
+          <ol>{p.steps.map((s) => <li>{s}</li>)}</ol>
+        </div>
+      </aside>
+      <KontaktForm lang={lang} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+  dl { margin: 0 0 32px; display: grid; gap: 22px; }
+  dt { font-family: var(--mono); font-size: 12px; color: var(--grau); text-transform: uppercase; letter-spacing: .06em; }
+  dd { margin: 6px 0 0; font-size: 18px; }
+  dd a { text-decoration: none; } dd a:hover { color: var(--volt); }
+  .small { font-size: 15px; }
+  .next .mono { color: var(--volt); margin: 0 0 12px; }
+  .next ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--grau); font-size: 15.5px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+</style>

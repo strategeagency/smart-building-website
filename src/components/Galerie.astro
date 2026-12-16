@@ -1,0 +1,171 @@
+---
+// Praxis-Galerie mit Vollbild-Ansicht. Varianten: bento (Startseite), full (mit Filter), strip (Leistungsseite)
+import { getImage } from 'astro:assets';
+import { getPraxis, kategorien, type PraxisKat } from '../data/praxis';
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang; variant?: 'bento' | 'full' | 'strip'; limit?: number; leistung?: string; exclude?: string; id?: string }
+const { lang, variant = 'bento', limit, leistung, exclude, id = 'gal' } = Astro.props;
+const G = useT(lang).ui.gallery;
+
+let items = getPraxis(lang);
+if (leistung) items = items.filter((i) => i.leistungen.includes(leistung));
+if (exclude) items = items.filter((i) => i.id !== exclude);
+if (limit) items = items.slice(0, limit);
+const kats = [...new Set(items.map((i) => i.kat))] as PraxisKat[];
+
+const prepared = await Promise.all(items.map(async (it) => {
+  const thumbW = [400, 700, 1000];
+  const t = await Promise.all(thumbW.map((w) => getImage({ src: it.src, width: Math.min(w, it.src.width), format: 'webp', quality: 72 })));
+  const full = await getImage({ src: it.src, width: Math.min(1800, it.src.width), format: 'webp', quality: 80 });
+  const ratio = it.src.width / it.src.height;
+  return { ...it, thumb: t[1].src, srcset: t.map((x, k) => `${x.src} ${Math.min(thumbW[k], it.src.width)}w`).join(', '), full: full.src, ratio, w: it.src.width, h: it.src.height };
+}));
+const shape = (r: number) => (r > 1.6 ? 'wide' : r < 0.8 ? 'tall' : 'std');
+---
+{items.length > 0 && (
+<div class={`gal gal-${variant}`} data-gal={id}>
+  {variant === 'full' && kats.length > 1 && (
+    <div class="gal-filter" role="group" aria-label={G.filter}>
+      <button type="button" class="on" data-f="all">{G.all}</button>
+      {kats.map((k) => <button type="button" data-f={k}>{kategorien[k][lang]}</button>)}
+    </div>
+  )}
+  <ul class="gal-grid" role="list">
+    {prepared.map((p, i) => (
+      <li class={`g-${shape(p.ratio)}`} data-kat={p.kat} data-reveal style={`--d:${(i % 4) * 0.06}s`}>
+        <button type="button" class="g-tile" data-i={i} data-full={p.full} data-cap={p.caption} data-kat-label={p.katLabel} aria-label={`${G.open}: ${p.caption}`}>
+          <img src={p.thumb} srcset={p.srcset} sizes={variant === 'strip' ? '(max-width: 700px) 80vw, 300px' : '(max-width: 700px) 50vw, 400px'} alt={p.caption} loading="lazy" decoding="async" width={p.w} height={p.h} />
+          <span class="g-shade" aria-hidden="true"></span>
+          <span class="g-kat mono">{p.katLabel}</span>
+          <span class="g-cap">{p.caption}</span>
+          <span class="g-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg></span>
+        </button>
+      </li>
+    ))}
+  </ul>
+
+  <dialog class="lb" aria-label={G.open}>
+    <button type="button" class="lb-x" data-close aria-label={G.close}>✕</button>
+    <button type="button" class="lb-nav lb-prev" data-step="-1" aria-label={G.prev}>‹</button>
+    <figure>
+      <img alt="" />
+      <figcaption><span class="lb-kat mono"></span><span class="lb-cap"></span><span class="lb-n mono"></span></figcaption>
+    </figure>
+    <button type="button" class="lb-nav lb-next" data-step="1" aria-label={G.next}>›</button>
+  </dialog>
+</div>
+)}
+
+<style is:global>
+.gal-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.gal-filter button{font:inherit;font-size:14px;padding:9px 16px;border-radius:999px;border:1px solid var(--linie-2);background:var(--panel);color:var(--papier);cursor:pointer;transition:all .2s}
+.gal-filter button:hover{border-color:var(--volt)}
+.gal-filter button.on{background:var(--papier);color:var(--graphit);border-color:var(--papier)}
+.gal-grid{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.gal-grid li.hide{display:none}
+.g-tile{position:relative;display:block;width:100%;height:100%;padding:0;border:0;border-radius:18px;overflow:hidden;cursor:zoom-in;background:#151920;isolation:isolate}
+.g-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.g-tile:hover img{transform:scale(1.05)}
+.g-tile:focus-visible{outline:3px solid var(--volt);outline-offset:3px}
+.g-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(8,10,14,.85));z-index:1;transition:opacity .3s}
+.g-kat{position:absolute;top:12px;left:12px;z-index:2;font-size:11px;letter-spacing:.04em;padding:5px 10px;border-radius:999px;background:rgba(14,17,22,.6);color:#F2F4F7;border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.g-cap{position:absolute;left:14px;right:52px;bottom:12px;z-index:2;color:#F2F4F7;font-size:14px;line-height:1.4;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.g-zoom{position:absolute;right:12px;bottom:12px;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transform:scale(.8);transition:all .3s}
+.g-zoom svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.g-tile:hover .g-zoom,.g-tile:focus-visible .g-zoom{opacity:1;transform:none}
+@media (hover:hover) and (min-width:861px){.g-cap{opacity:0;transform:translateY(6px);transition:all .35s}.g-tile:hover .g-cap,.g-tile:focus-visible .g-cap{opacity:1;transform:none}}
+
+/* Bento (Startseite) */
+.gal-bento .gal-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:190px;grid-auto-flow:dense}
+.gal-bento li:nth-child(1){grid-column:span 2;grid-row:span 2}
+/* Startseite: festes Raster – 1 großes Foto + 8 gleiche, so bleibt es unabhängig von den Bildformaten lückenlos */
+/* Voll (Über uns) */
+.gal-full .gal-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:230px;grid-auto-flow:dense}
+.gal-full li:nth-child(1){grid-column:span 2;grid-row:span 2}
+/* Streifen (Leistungsseite) */
+.gal-strip .gal-grid{grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.gal-strip .gal-grid::-webkit-scrollbar{display:none}
+.gal-strip li{height:260px;scroll-snap-align:start}
+
+@media (max-width:860px){
+  .gal-bento .gal-grid,.gal-full .gal-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:160px;gap:10px}
+  /* Handy: erstes Foto groß über die volle Breite, alle weiteren gleich groß – so entstehen keine Lücken */
+  .gal-bento li.g-wide,.gal-bento li.g-tall,.gal-full li.g-wide,.gal-full li.g-tall{grid-column:auto;grid-row:auto}
+  .gal-bento li:nth-child(1){grid-column:span 2!important;grid-row:span 2!important}
+}
+@media (max-width:560px){
+  .g-cap{font-size:12.5px;left:10px;right:10px;bottom:9px}
+  .g-kat{top:8px;left:8px;font-size:10px;padding:4px 8px}
+  .gal-strip .gal-grid{grid-auto-columns:78%;margin:0 -16px;padding:0 16px 4px;scroll-padding-inline:16px}
+  .gal-strip li{height:230px}
+}
+
+/* Vollbild */
+.lb{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(6,8,11,.94);color:#F2F4F7}
+.lb::backdrop{background:rgba(6,8,11,.7);backdrop-filter:blur(6px)}
+.lb[open]{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;animation:lbIn .3s ease}
+@keyframes lbIn{from{opacity:0}}
+.lb figure{margin:0;display:grid;justify-items:center;gap:14px;padding:56px 0 24px;max-height:100dvh}
+.lb img{max-width:100%;max-height:calc(100dvh - 150px);border-radius:14px;object-fit:contain;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.lb figcaption{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:center;text-align:center;max-width:70ch;padding:0 12px;font-size:15px}
+.lb-kat{color:#2EE59D;font-size:12px}
+.lb-n{color:rgba(242,244,247,.5);font-size:12px}
+.lb-nav,.lb-x{font:inherit;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:50%;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.lb-nav{width:48px;height:48px;font-size:28px;justify-self:center}
+.lb-nav:hover,.lb-x:hover{background:rgba(46,229,157,.2);border-color:#2EE59D}
+.lb-x{position:absolute;top:14px;right:14px;width:44px;height:44px;font-size:17px;z-index:2}
+@media (max-width:700px){
+  .lb[open]{grid-template-columns:1fr}
+  .lb-nav{position:absolute;bottom:18px;z-index:2}
+  .lb-prev{left:calc(50% - 60px)}.lb-next{left:calc(50% + 12px)}
+  .lb figure{padding:64px 10px 90px}
+  .lb img{max-height:calc(100dvh - 230px)}
+}
+@media (prefers-reduced-motion:reduce){.g-tile img,.g-zoom,.g-cap{transition:none}.lb[open]{animation:none}}
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gal]').forEach((root) => {
+    const tiles = [...root.querySelectorAll<HTMLButtonElement>('.g-tile')];
+    const dlg = root.querySelector<HTMLDialogElement>('.lb')!;
+    const img = dlg.querySelector('img')!;
+    let idx = 0;
+    const visible = () => tiles.filter((t) => !t.closest('li')!.classList.contains('hide'));
+    const show = (i: number) => {
+      const list = visible(); idx = (i + list.length) % list.length; const t = list[idx];
+      img.src = t.dataset.full!; img.alt = t.dataset.cap!;
+      dlg.querySelector('.lb-cap')!.textContent = t.dataset.cap!;
+      dlg.querySelector('.lb-kat')!.textContent = t.dataset.katLabel!;
+      dlg.querySelector('.lb-n')!.textContent = `${idx + 1} / ${list.length}`;
+    };
+    tiles.forEach((t) => t.addEventListener('click', () => { show(visible().indexOf(t)); dlg.showModal(); }));
+    dlg.querySelectorAll<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(idx + Number(b.dataset.step))));
+    dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(idx + 1); if (e.key === 'ArrowLeft') show(idx - 1); });
+    let x0: number | null = null;
+    dlg.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    dlg.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) show(idx + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+    // Filter
+    root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+      root.querySelectorAll<HTMLElement>('.gal-grid li').forEach((li) => li.classList.toggle('hide', b.dataset.f !== 'all' && li.dataset.kat !== b.dataset.f));
+      fill();
+    }));
+    // Raster lückenlos halten: erstes sichtbares Foto groß, letztes füllt die letzte Reihe auf (auch nach Filtern)
+    const grid = root.querySelector<HTMLElement>('.gal-grid');
+    const fill = () => {
+      if (!grid || !root.classList.contains('gal-full')) return;
+      const lis = [...grid.children] as HTMLElement[];
+      lis.forEach((li) => { li.style.gridColumn = ''; li.style.gridRow = ''; });
+      const vis = lis.filter((li) => !li.classList.contains('hide'));
+      if (!vis.length) return;
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      vis[0].style.gridColumn = 'span 2'; vis[0].style.gridRow = 'span 2';
+      const rest = (4 + vis.length - 1) % cols;
+      if (rest && vis.length > 1) vis[vis.length - 1].style.gridColumn = `span ${cols - rest + 1}`;
+    };
+    fill();
+    addEventListener('resize', fill);
+  });
+</script>

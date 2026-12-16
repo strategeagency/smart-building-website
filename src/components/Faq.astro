@@ -1,0 +1,22 @@
+---
+import { useT, type Lang } from '../i18n';
+interface Props { lang?: Lang; items: { q: string; a: string }[]; title?: string; eyebrow?: string }
+const { lang = 'de', items } = Astro.props;
+const t = useT(lang);
+const title = Astro.props.title ?? t.ui.faqTitle;
+const eyebrow = Astro.props.eyebrow ?? '';
+const schema = { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, mainEntity: items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) };
+---
+<section class="sec">
+  <div class="wrap faq-grid">
+    <div>{eyebrow && <p class="eyebrow">{eyebrow}</p>}<h2>{title}</h2></div>
+    <div class="faq">
+      {items.map((i) => <details><summary>{i.q}</summary><p>{i.a}</p></details>)}
+    </div>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+</section>
+<style>
+  .faq-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; }
+  @media (max-width: 960px) { .faq-grid { grid-template-columns: 1fr; gap: 28px; } }
+</style>

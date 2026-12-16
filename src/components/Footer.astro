@@ -1,0 +1,58 @@
+---
+import Logo from './Logo.astro';
+import { site } from '../data/site';
+import { getLeistungen } from '../data/leistungen';
+import { useT, path, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const f = t.ui.footer;
+const jahr = new Date().getFullYear();
+---
+<footer class="foot">
+  <div class="wrap cols">
+    <div class="about">
+      <Logo height={30} />
+      <p>{f.about}</p>
+      <p class="mono open"><span class="led" aria-hidden="true"></span>{t.ui.opening}</p>
+    </div>
+    <nav aria-label={f.services}>
+      <p class="h">{f.services}</p>
+      <ul>{getLeistungen(lang).map((l) => <li><a href={path(lang, 'leistung', l.slug)}>{l.titel}</a></li>)}</ul>
+    </nav>
+    <nav aria-label={f.company}>
+      <p class="h">{f.company}</p>
+      <ul>{f.links.map((l) => <li><a href={path(lang, l.key as any)}>{l.label}</a></li>)}</ul>
+    </nav>
+    <div>
+      <p class="h">{f.contact}</p>
+      <ul>
+        <li>{site.telefonLink ? <a href={`tel:${site.telefonLink}`}>{site.telefon}</a> : site.telefon}</li>
+        {site.whatsapp && <li><a href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(t.ui.waText)}`} target="_blank" rel="noopener">WhatsApp</a></li>}
+        <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li>{site.plz} {site.ort}</li>
+        <li><a href={path(lang, 'kontakt')}>{f.send}</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap legal">
+    <span>© {jahr} {site.name}</span>
+    <nav aria-label={f.legal}><a href={path(lang, 'impressum')}>{f.impressum}</a><a href={path(lang, 'datenschutz')}>{f.datenschutz}</a>{site.instagram && <a href={site.instagram} rel="noopener">Instagram</a>}</nav>
+  </div>
+</footer>
+
+<style>
+  .foot { padding: 72px 0 32px; color: var(--grau); font-size: 15px; }
+  .cols { display: grid; grid-template-columns: 1.4fr 1.2fr 1fr 1fr; gap: 40px; }
+  .about p { max-width: 34ch; margin: 18px 0 0; }
+  .open { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--linie-2); border-radius: 999px; padding: 5px 12px 5px 10px; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 4px var(--volt-dim); }
+  .h { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--papier); margin: 0 0 16px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  a { text-decoration: none; }
+  a:hover { color: var(--papier); }
+  .legal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--linie); font-size: 14px; }
+  .legal nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  @media (max-width: 960px) { .cols { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .cols { grid-template-columns: 1fr; gap: 32px; } .foot { padding-bottom: calc(32px + env(safe-area-inset-bottom)); } }
+</style>

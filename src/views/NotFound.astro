@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { useT, path, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const p = useT(lang).notFound;
+---
+<Base lang={lang} title={p.title} description={p.description} noindex>
+  <section class="sec nf">
+    <div class="wrap">
+      <p class="mono ga">{p.code}</p>
+      <h1>{p.h1}</h1>
+      <p class="lead">{p.lead}</p>
+      <div class="ctas"><a class="btn btn-volt" href={path(lang, 'home')}>{p.home}</a><a class="btn btn-ghost" href={path(lang, 'leistungen')}>{p.services}</a></div>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf { min-height: 60vh; display: flex; align-items: center; }
+  .ga { color: var(--volt); margin-bottom: 20px; }
+  .lead { margin: 22px 0 34px; }
+</style>

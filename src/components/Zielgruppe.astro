@@ -1,0 +1,31 @@
+---
+import { useT, path, type Lang } from '../i18n';
+import { getLeistungen } from '../data/leistungen';
+interface Props { lang?: Lang; szenarien: { typ: string; titel: string; text: string; moment: string; leistung?: string }[] }
+const { lang = 'de', szenarien } = Astro.props;
+const t = useT(lang);
+const ls = getLeistungen(lang);
+const link = (id?: string) => { const l = ls.find((x) => x.id === id); return l ? path(lang, 'leistung', l.slug) : undefined; };
+---
+<div class="zg">
+  {szenarien.map((s) => (
+    <article class="card zc">
+      <span class="mono muted">{s.typ}</span>
+      <h3>{s.titel}</h3>
+      <p class="muted">{s.text}</p>
+      <p class="moment"><span class="mono">{t.ui.example}</span>{s.moment}</p>
+      {link(s.leistung) && <a class="more" href={link(s.leistung)}>{t.ui.toService}</a>}
+    </article>
+  ))}
+</div>
+<style>
+  .zg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .zc { display: flex; flex-direction: column; gap: 12px; }
+  .zc p { margin: 0; }
+  .zc .muted:not(.mono) { flex: 1; }
+  .moment { padding-top: 16px; border-top: 1px dashed var(--linie-2); font-size: 15.5px; }
+  .moment .mono { color: var(--volt); display: block; margin-bottom: 4px; font-size: 12px; }
+  .more { font-size: 15px; text-decoration: none; color: var(--papier); }
+  .more:hover { color: var(--volt); }
+  @media (max-width: 860px) { .zg { grid-template-columns: 1fr; } }
+</style>

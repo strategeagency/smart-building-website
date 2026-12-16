@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+.env
+
+# Local Netlify folder
+.netlify
+
+# Arbeitsmaterial, nicht Teil der Website
+bilder-ki/
+kunden-fotos/
+entwurf/
+.env.*

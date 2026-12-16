@@ -1,0 +1,128 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { getLeistungen, tagLinks, type LeistungL } from '../data/leistungen';
+import { getWissen } from '../data/wissen';
+import { site } from '../data/site';
+import { leistungBild, alt } from '../data/bilder';
+import Galerie from '../components/Galerie.astro';
+import { getPraxis } from '../data/praxis';
+import { useT, path, other, type Lang } from '../i18n';
+interface Props { lang: Lang; l: LeistungL }
+const { lang, l } = Astro.props;
+const t = useT(lang);
+const p = t.leistung;
+const artikel = (await getWissen(lang)).find((w) => w.key === l.wissen);
+const andere = getLeistungen(lang).filter((x) => x.id !== l.id);
+// Foto aus dem Seitenkopf nicht doppelt zeigen; Streifen nur bei mindestens 2 passenden Fotos
+const kopfFoto: Record<string, string> = { elektroinstallation: 'verteiler-knx-efh', energie: 'fassade-led-waermepumpe', 'lichtsteuerung-dali': 'wohnzimmer-lichtvoute', 'nshv-blitzschutz': 'hauptverteilung-nh-trenner', 'it-infrastruktur': 'netzwerkschrank-patchfelder', sicherheitstechnik: 'video-innenstation', notbeleuchtung: 'notleuchte-inbetriebnahme' };
+const hatPraxis = getPraxis(lang).filter((x) => x.leistungen.includes(l.id) && x.id !== kopfFoto[l.id]).length >= 2;
+const altL = getLeistungen(other(lang)).find((x) => x.id === l.id)!;
+const service = { '@context': 'https://schema.org', '@type': 'Service', name: l.titel, description: l.description, inLanguage: lang, provider: { '@id': `${site.url}/#betrieb` }, areaServed: p.area };
+---
+<Base lang={lang} alt={path(other(lang), 'leistung', altL.slug)} title={l.seoTitle} description={l.description} schema={[service]}>
+  <PageHero lang={lang} crumbs={[{ href: path(lang, 'leistungen'), label: t.leistungenIndex.crumb }, { label: l.titel }]} eyebrow={l.titel} title={l.h1} lead={l.intro} cta image={leistungBild[l.id as keyof typeof leistungBild]} imageAlt={alt[lang][l.id as keyof typeof alt.de]}>
+    <div class="tags hero-tags">{l.tags.map((x) => tagLinks[x] ? <a class="tag tag-link" href={tagLinks[x]} target="_blank" rel="noopener">{x} <span aria-hidden="true">↗</span></a> : <span class="tag">{x}</span>)}</div>
+  </PageHero>
+
+  <section class="sec">
+    <div class="wrap two">
+      <div><h2>{p.umfang.title}</h2></div>
+      <ul class="check">{l.umfang.map((u) => <li>{u}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="sec hell">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>{p.nutzen.title}</h2></div></div>
+      <div class="grid-3">{l.nutzen.map((n) => <div class="card"><h3>{n.t}</h3><p class="muted">{n.d}</p></div>)}</div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>{p.praxis.title}</h2></div></div>
+      <div class="cases">{l.beispiele.map((b) => <div class="case"><span class="mono">{b.ort}</span><p>{b.d}</p></div>)}</div>
+    </div>
+  </section>
+
+  <section class="sec hell">
+    <div class="wrap two">
+      <div>
+        <h2>{p.technik.title}</h2>
+        {artikel && <p class="lead" style="margin-top:20px">{p.technik.more} <a class="link" href={path(lang, 'artikel', artikel.url)}>{artikel.data.title}</a></p>}
+      </div>
+      <dl class="tech">{l.technik.map((x) => <div><dt>{x.t}</dt><dd>{x.d}</dd></div>)}</dl>
+    </div>
+  </section>
+
+  {l.systeme && (
+    <section class="sec">
+      <div class="wrap two">
+        <div>
+          <h2>{p.systeme.title}</h2>
+          <p class="lead" style="margin-top:20px">{p.systeme.note}</p>
+        </div>
+        <ul class="systeme">{l.systeme.map((x) => <li><a href={x.url} target="_blank" rel="noopener"><strong>{x.name}</strong><span>{x.d}</span><i aria-hidden="true">↗</i></a></li>)}</ul>
+      </div>
+    </section>
+  )}
+
+  {hatPraxis && (
+    <section class="sec">
+      <div class="wrap">
+        <div class="sec-head"><div><h2>{p.praxisBlock.title}</h2></div></div>
+        <Galerie lang={lang} variant="strip" limit={8} leistung={l.id} exclude={kopfFoto[l.id]} id={`l-${l.id}`} />
+      </div>
+    </section>
+  )}
+
+  <Faq lang={lang} items={l.faq} title={`${p.faqTitle} ${l.titel}`} />
+
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="h-list">{p.others}</h2>
+      <ul class="others">{andere.map((a) => <li><a href={path(lang, 'leistung', a.slug)}>{a.titel} <span aria-hidden="true">→</span></a></li>)}</ul>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} />
+</Base>
+
+<style>
+  .hero-tags { margin-top: 28px; }
+  .systeme { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .systeme a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 18px 20px; border: 1px solid var(--linie); border-radius: 14px; background: var(--panel); text-decoration: none; transition: border-color .2s; }
+  .systeme a:hover { border-color: var(--volt); }
+  .systeme strong { font-family: var(--display); font-weight: 500; font-size: 19px; }
+  .systeme span { grid-column: 1; color: var(--grau); font-size: 15px; }
+  .systeme i { grid-column: 2; grid-row: 1 / 3; font-style: normal; color: var(--volt); font-size: 18px; }
+  .tag-link { text-decoration: none; transition: border-color .2s, background .2s, color .2s; }
+  .tag-link span { opacity: .6; font-size: .9em; }
+  .tag-link:hover { background: rgba(46,229,157,.24); }
+  .two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; }
+  .grid-3 h3 { margin-bottom: 10px; }
+  .grid-3 p { margin: 0; }
+  .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--linie); }
+  .case { padding: 28px 28px 28px 0; }
+  .case + .case { padding-left: 28px; border-left: 1px solid var(--linie); }
+  .case .mono { color: var(--volt); }
+  .case p { font-family: var(--display); font-size: 21px; line-height: 1.35; margin: 12px 0 0; letter-spacing: -.01em; }
+  .tech { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--linie); }
+  .tech div { display: grid; grid-template-columns: 200px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--linie); }
+  .tech dt { font-family: var(--mono); color: var(--volt); font-size: 14px; }
+  .tech dd { margin: 0; color: var(--grau); }
+  .link { color: var(--volt); }
+  .others { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .others a { display: inline-flex; gap: 8px; border: 1px solid var(--linie-2); border-radius: 999px; padding: 12px 18px; text-decoration: none; }
+  .others a:hover { border-color: var(--volt); }
+  @media (max-width: 960px) {
+    .two { grid-template-columns: 1fr; gap: 28px; }
+    .cases { grid-template-columns: 1fr; }
+    .case, .case + .case { padding: 24px 0; border-left: 0; }
+    .case + .case { border-top: 1px solid var(--linie); }
+  }
+  @media (max-width: 560px) { .tech div { grid-template-columns: 1fr; gap: 4px; } }
+</style>
